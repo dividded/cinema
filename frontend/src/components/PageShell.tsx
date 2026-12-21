@@ -41,8 +41,8 @@ export function MainNav() {
         Schedule
       </Link>
       <Link to="/history">History</Link>
-      {/* Each list page links to the other two. */}
-      <Link to="/lists/$listId" params={{ listId: 'ss-directors-2012' }} aria-current={onList ? 'page' : undefined}>
+      {/* Each list page links to the others. */}
+      <Link to="/lists/$listId" params={{ listId: 'ss-directors-2022' }} aria-current={onList ? 'page' : undefined}>
         Lists
       </Link>
     </Nav>

@@ -30,8 +30,9 @@ export interface ListInfo {
   id: ListId;
   /** Shown on the badge, before the rank. */
   badge: string;
-  /** Short name for links between lists. */
+  /** Short name for links between lists, and a tighter one for phones. */
   shortName: string;
+  compactName: string;
   title: string;
   description: string;
   source: { label: string; url: string };
@@ -39,14 +40,33 @@ export interface ListInfo {
   tone: 'gold' | 'plain';
   /** The list's nominal length; a tie straddling it is listed separately. */
   size: number;
+  /** The earlier edition of the same poll: a film on both gets only this list's badge. */
+  supersedes?: ListId;
   load: () => Promise<ListFilm[]>;
 }
 
 export const LIST_INFO: Record<ListId, ListInfo> = {
+  'ss-directors-2022': {
+    id: 'ss-directors-2022',
+    badge: 'S&S Directors',
+    shortName: 'S&S Directors ’22',
+    compactName: 'S&S Dir ’22',
+    title: 'Sight & Sound 2022 · Directors’ Top 100',
+    description: 'The filmmakers’ poll from 2022, led by 2001: A Space Odyssey.',
+    source: {
+      label: 'BFI Sight & Sound poll 2022',
+      url: 'https://www.bfi.org.uk/sight-and-sound/directors-100-greatest-films-all-time',
+    },
+    tone: 'gold',
+    size: 100,
+    supersedes: 'ss-directors-2012',
+    load: () => import('../data/lists/ss-directors-2022.json').then((m) => parseFilms(m.default)),
+  },
   'ss-directors-2012': {
     id: 'ss-directors-2012',
     badge: 'S&S Directors',
-    shortName: 'S&S 2012 Directors',
+    shortName: 'S&S Directors ’12',
+    compactName: 'S&S Dir ’12',
     title: 'Sight & Sound 2012 · Directors’ Top 250',
     description: 'Every ten years Sight & Sound asks filmmakers to name the greatest films ever made. This is their 2012 list.',
     source: { label: 'BFI Sight & Sound poll 2012', url: 'https://www.bfi.org.uk/sight-and-sound/greatest-films-all-time' },
@@ -54,10 +74,27 @@ export const LIST_INFO: Record<ListId, ListInfo> = {
     size: 250,
     load: () => import('../data/lists/ss-directors-2012.json').then((m) => parseFilms(m.default)),
   },
+  'ss-critics-2022': {
+    id: 'ss-critics-2022',
+    badge: 'S&S Critics',
+    shortName: 'S&S Critics ’22',
+    compactName: 'S&S Crit ’22',
+    title: 'Sight & Sound 2022 · Critics’ Top 250',
+    description: 'The 2022 critics’ poll, topped by Jeanne Dielman.',
+    source: {
+      label: 'BFI Sight & Sound poll 2022',
+      url: 'https://www.bfi.org.uk/sight-and-sound/greatest-films-all-time',
+    },
+    tone: 'gold',
+    size: 250,
+    supersedes: 'ss-critics-2012',
+    load: () => import('../data/lists/ss-critics-2022.json').then((m) => parseFilms(m.default)),
+  },
   'ss-critics-2012': {
     id: 'ss-critics-2012',
     badge: 'S&S Critics',
-    shortName: 'S&S 2012 Critics',
+    shortName: 'S&S Critics ’12',
+    compactName: 'S&S Crit ’12',
     title: 'Sight & Sound 2012 · Critics’ Top 250',
     description: 'The 2012 critics’ poll, the year Vertigo took the top spot from Citizen Kane.',
     source: { label: 'BFI Sight & Sound poll 2012', url: 'https://www.bfi.org.uk/sight-and-sound/greatest-films-all-time' },
@@ -69,6 +106,7 @@ export const LIST_INFO: Record<ListId, ListInfo> = {
     id: 'tspdt-1000',
     badge: 'TSPDT',
     shortName: 'TSPDT 1000',
+    compactName: 'TSPDT 1000',
     title: 'They Shoot Pictures, Don’t They? · 1,000 Greatest Films',
     description: 'The thousand greatest films, combined from critics’ lists and polls from around the world. 2026 edition.',
     source: { label: 'theyshootpictures.com', url: 'https://www.theyshootpictures.com/gf1000_all1000films_table.php' },
@@ -82,6 +120,12 @@ export const LIST_INFO: Record<ListId, ListInfo> = {
 export const LISTS: readonly ListInfo[] = LIST_IDS.map((id) => LIST_INFO[id]);
 
 export const listById = (id: ListId): ListInfo => LIST_INFO[id];
+
+/** One badge per poll: drops an edition when the film is also on the one that supersedes it. */
+export function latestEditions<T extends { list: ListId }>(hits: readonly T[]): T[] {
+  const superseded = new Set(hits.map((hit) => LIST_INFO[hit.list].supersedes));
+  return hits.filter((hit) => !superseded.has(hit.list));
+}
 
 export const imdbUrl = (id: string): string => `https://www.imdb.com/title/${id}/`;
 

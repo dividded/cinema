@@ -4,7 +4,7 @@ import { buildListIndex, ListIndex } from '../lists/match';
 
 let indexPromise: Promise<ListIndex> | null = null;
 
-/** Loads the three lists (a separate chunk) and builds the title index once per page load. */
+/** Loads the lists (a separate chunk) and builds the title index once per page load. */
 export function loadListIndex(): Promise<ListIndex> {
   indexPromise ??= Promise.all(LISTS.map(async (list) => ({ id: list.id, films: await list.load() }))).then(
     buildListIndex,

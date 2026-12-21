@@ -53,10 +53,10 @@ The page is built so everything needed for the first screen downloads in paralle
   the ticket page, the date count expands the film's other dates, and the star saves a film (in this
   browser only; see the Saved filter). Search (title or director) and filters are kept in the URL
   (`/?q=fellini&f=pre-2020,saved`). A note appears if the data is more than 36 hours old.
-- `/lists/ss-directors-2012`, `/lists/ss-critics-2012`, `/lists/tspdt-1000`: the Sight & Sound 2012
-  directors' and critics' top 250 and They Shoot Pictures, Don't They?'s 1,000 Greatest Films, each film
-  linked to IMDb and to when the cinematheque screened it. Schedule and history cards get a badge (with the
-  rank) for each list a movie is on. The datasets are built by `frontend/scripts/lists/build-lists.py`
+- `/lists/ss-directors-2022`, `/lists/ss-critics-2022`, the same for `2012`, and `/lists/tspdt-1000`: the Sight & Sound
+  directors' and critics' polls (a card shows one badge per poll, the newest edition the film is on) and They Shoot Pictures, Don't They?'s 1,000 Greatest Films, each film
+  linked to IMDb and to when the cinematheque screened it. Schedule and history cards get badges with the
+  rank. The datasets are built by `frontend/scripts/lists/build-lists.py`
   (sources and the matching rules are described there and in `src/lists/match.ts`; matching is strict:
   same normalized title and a year within one).
 - Routing uses TanStack Router (`frontend/src/router.tsx`). GitHub Pages only serves files, so the build

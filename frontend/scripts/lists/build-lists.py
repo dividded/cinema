@@ -7,6 +7,11 @@ Sources (download them next to this script, or pass a directory as the first arg
     (2012/csv_query_results/{critics,directors}_poll_2012.csv). Ranks are recomputed from the
     votes the way the BFI ranks them (ties share a rank, the next rank skips), and every film
     ranked 250 or better is kept, so ties at the cut-off can make a list a little longer.
+  * Sight & Sound 2022, critics' and directors' polls: the BFI's own results pages, saved as
+    bfi-critics-2022.html (https://www.bfi.org.uk/sight-and-sound/greatest-films-all-time) and
+    bfi-directors-2022.html (.../sight-and-sound/directors-100-greatest-films-all-time).
+    Ranks and ties are the published ones (critics: 250 and its closing tie, directors: 100 and
+    its closing tie); the pages give no vote counts.
   * They Shoot Pictures, Don't They? 1,000 Greatest Films (latest edition):
     https://www.theyshootpictures.com/gf1000_all1000films_table.php saved as tspdt.html.
 
@@ -15,9 +20,11 @@ and the original language (used to match against the cinematheque's titles):
   * S&S films by their BFI id (Wikidata P4438), falling back to a title search.
   * TSPDT films (and S&S films without a BFI id) by a title search, accepted only when the
     candidate's year is within a year of the list's and a director's surname matches.
+A film still unresolved takes the ids of a same-titled, same-year film in an already built list.
 Films that can't be resolved are kept with only the list's own title and year.
 
-Usage: python3 scripts/lists/build-lists.py <sources-dir>
+Usage: python3 scripts/lists/build-lists.py <sources-dir> [list-id ...]
+With list ids, only those lists are built (and only their sources are needed).
 """
 
 import csv
@@ -38,6 +45,17 @@ SPARQL = 'https://query.wikidata.org/sparql'
 USER_AGENT = 'cinema-lists/1.0 (https://github.com/dividded/cinema)'
 MAX_RANK = 250
 
+
+# Items looked up in Wikidata by hand, for what the search can't settle: its year is off by more
+# than one from the BFI's, or it is a series rather than a film. Keyed by the BFI's title and year.
+# These keep the BFI's title (Wikidata calls the third Twin Peaks season just "Twin Peaks").
+KNOWN_ITEMS = {
+    ('A Touch of Zen', 1969): 'Q704780',
+    ('Histoire(s) du Cinéma', 1988): 'Q2533567',  # the whole series, not its first chapter
+    ('One Way or Another', 1977): 'Q5244315',  # De cierta manera
+    ('Soleil Ô', 1970): 'Q515099',
+    ('Twin Peaks: The Return', 2017): 'Q23971551',
+}
 
 CACHE_DIR = SOURCES / '.sparql-cache'
 
@@ -127,6 +145,31 @@ def sight_and_sound(poll: str) -> list[dict]:
     return entries
 
 
+def sight_and_sound_2022(poll: str) -> list[dict]:
+    page = (SOURCES / f'bfi-{poll}-2022.html').read_text(encoding='utf-8')
+    marker = re.search(r'"componentState":\{"results":', page)
+    if not marker:
+        raise RuntimeError(f'No results in the BFI {poll} page; has its layout changed?')
+    results, _ = json.JSONDecoder().raw_decode(page[marker.end():])
+    entries = []
+    # The page counts down from the bottom of the list, so reverse it.
+    for row in reversed(results):
+        film = row['film']
+        entries.append({
+            'rank': row['rank'],
+            'title': ' '.join(film['name'].split()),
+            'year': int(film['year']),
+            # "Michael Powell, Emeric Pressburger" would read as "Surname, First" further on.
+            'director': ' & '.join(n.strip() for n in film['credits']['director'].split(',')),
+            'alt': [],
+        })
+    for i, e in enumerate(entries):
+        tied = i > 0 and e['rank'] == entries[i - 1]['rank']
+        if not tied and e['rank'] != i + 1:
+            raise RuntimeError(f'Unexpected rank {e["rank"]} at position {i + 1} ({e["title"]})')
+    return entries
+
+
 def display_directors(directors: str) -> str:
     """'Kubrick, Stanley' -> 'Stanley Kubrick' (also 'Powell, Michael & Emeric Pressburger')."""
     parts = [p.strip() for p in directors.split('&')]
@@ -205,7 +248,13 @@ def fulltext_candidates(terms: list[str]) -> dict[str, set[str]]:
         try:
             rows = sparql(query, retries=2)
         except RuntimeError:
-            print(f'  full-text search failed for {terms[i:i + 10]}; skipping', file=sys.stderr)
+            if len(terms[i:i + 10]) == 1:
+                print(f'  full-text search failed for {terms[i]!r}; skipping', file=sys.stderr)
+                continue
+            # A broken response usually comes from one term: search them one by one.
+            for term in terms[i:i + 10]:
+                for found, qids in fulltext_candidates([term]).items():
+                    out.setdefault(found, set()).update(qids)
             continue
         for row in rows:
             item = row['item'].rsplit('/', 1)[-1]
@@ -309,6 +358,11 @@ def resolve(lists: dict[str, list[dict]]) -> None:
         if e.get('bfi') in bfi_map:
             e['qid'] = bfi_map[e['bfi']]
 
+    for e in entries:
+        if (e['title'], e['year']) in KNOWN_ITEMS:
+            e['qid'] = KNOWN_ITEMS[e['title'], e['year']]
+            e['keep_title'] = True
+
     pending = [e for e in entries if 'qid' not in e]
     terms = sorted({t for e in pending for t in [e['title'], *e['alt'][:3]]})
     print(f'Searching {len(terms)} titles for {len(pending)} films...')
@@ -364,6 +418,25 @@ def resolve(lists: dict[str, list[dict]]) -> None:
         e['aliases'] = sorted(d['aliases'])
 
 
+def borrow(lists: dict[str, list[dict]]) -> None:
+    """Films Wikidata couldn't settle but an already built list has: same title, year within one."""
+    built = [f for path in sorted(OUT_DIR.glob('*.json')) for f in json.loads(path.read_text(encoding='utf-8')) if 'imdb' in f]
+    for e in (e for es in lists.values() for e in es if 'imdb' not in e):
+        key = simple_key(e['title'])
+        matches = {
+            f['imdb']: f for f in built
+            if abs(f['year'] - e['year']) <= 1 and key in {simple_key(t) for t in [f['title'], *f.get('aka', [])]}
+        }
+        if len(matches) != 1:
+            print(f'  still without an IMDb id: {e["title"]} ({e["year"]}) {e["director"]}')
+            continue
+        film = next(iter(matches.values()))
+        print(f'  from the built lists: {e["title"]} ({e["year"]}) -> {film["imdb"]} {film["title"]}')
+        e['imdb'] = film['imdb']
+        e['titles'] = {k: v for k, v in (('en', film['title']), ('he', film.get('he')), ('orig', film.get('original'))) if v}
+        e['aliases'] = film.get('aka', [])
+
+
 # --- Output ----------------------------------------------------------------------------------
 
 def write(list_id: str, entries: list[dict]) -> None:
@@ -371,7 +444,7 @@ def write(list_id: str, entries: list[dict]) -> None:
     for e in entries:
         titles = e.get('titles', {})
         # Display the English title (lists often use the original one); keep the list's own too.
-        display = titles.get('en') or e['title']
+        display = e['title'] if e.get('keep_title') else titles.get('en') or e['title']
         other = [t for t in dict.fromkeys([e['title'], titles.get('orig'), *e['alt'], *e.get('aliases', [])]) if t and t != display]
         film = {'rank': e['rank'], 'title': display, 'year': e['year'], 'director': e['director']}
         if e.get('imdb'):
@@ -395,13 +468,20 @@ def write(list_id: str, entries: list[dict]) -> None:
     print(f'{path}: {len(films)} films, {resolved} with IMDb ids')
 
 
+SOURCE_LISTS = {
+    'ss-directors-2022': lambda: sight_and_sound_2022('directors'),
+    'ss-directors-2012': lambda: sight_and_sound('directors'),
+    'ss-critics-2022': lambda: sight_and_sound_2022('critics'),
+    'ss-critics-2012': lambda: sight_and_sound('critics'),
+    'tspdt-1000': tspdt,
+}
+
+
 def main() -> None:
-    lists = {
-        'ss-directors-2012': sight_and_sound('directors'),
-        'ss-critics-2012': sight_and_sound('critics'),
-        'tspdt-1000': tspdt(),
-    }
+    wanted = sys.argv[2:] or list(SOURCE_LISTS)
+    lists = {list_id: SOURCE_LISTS[list_id]() for list_id in wanted}
     resolve(lists)
+    borrow(lists)
     for list_id, entries in lists.items():
         write(list_id, entries)
 

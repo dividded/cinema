@@ -1,7 +1,7 @@
 import styled from '@emotion/styled';
 import { memo } from 'react';
 import { createLink } from '@tanstack/react-router';
-import { filmAnchor, listById, ListId } from '../lists/catalog';
+import { filmAnchor, latestEditions, listById, ListId } from '../lists/catalog';
 import { ListHit } from '../lists/match';
 
 /** A full-width row under the card, so three badges fit on one line even on phones. */
@@ -82,7 +82,9 @@ const StyledBadge = styled.a<{ $tone: 'gold' | 'plain' }>`
 const Badge = createLink(StyledBadge);
 
 const SHORT_NAMES: Record<ListId, string> = {
+  'ss-directors-2022': 'S&S Dir',
   'ss-directors-2012': 'S&S Dir',
+  'ss-critics-2022': 'S&S Crit',
   'ss-critics-2012': 'S&S Crit',
   'tspdt-1000': 'TSPDT',
 };
@@ -91,7 +93,7 @@ export const ListBadges = memo(function ListBadges({ hits }: { hits: readonly Li
   if (hits.length === 0) return null;
   return (
     <Row>
-      {hits.map((hit) => {
+      {latestEditions(hits).map((hit) => {
         const list = listById(hit.list);
         const tone = list.tone;
         return (

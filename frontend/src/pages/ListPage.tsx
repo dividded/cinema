@@ -78,6 +78,18 @@ const OtherLists = styled.div`
     background: rgba(26, 25, 22, 0.12);
     color: var(--ink);
   }
+  .short {
+    display: none;
+  }
+  @media (max-width: 480px) {
+    gap: 0.35rem;
+    .long {
+      display: none;
+    }
+    .short {
+      display: inline;
+    }
+  }
 `;
 
 const Toolbar = styled.div`
@@ -499,7 +511,8 @@ function ListPage({ list }: { list: ListInfo }) {
             <span className="label">Other lists</span>
             {others.map((other) => (
               <Link key={other.id} to="/lists/$listId" params={{ listId: other.id }}>
-                {other.shortName}
+                <span className="long">{other.shortName}</span>
+                <span className="short">{other.compactName}</span>
               </Link>
             ))}
           </OtherLists>
