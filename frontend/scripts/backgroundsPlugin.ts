@@ -1,5 +1,5 @@
 import type { Plugin } from 'vite'
-import { BACKGROUND_NAMES, BACKGROUND_ROTATE_MS, seededUnit } from '../src/backgrounds'
+import { BACKGROUND_NAMES, BACKGROUND_ROTATE_MS, IMAGE_VERSION, seededUnit } from '../src/backgrounds'
 import { PHONE_MEDIA } from '../src/heroLayers'
 
 /** index.html marks where the script goes: early in <head>, before the stylesheet. */
@@ -36,7 +36,7 @@ export function backgroundsPlugin(): Plugin {
   link.rel = 'preload';
   link.as = 'image';
   link.type = 'image/avif';
-  link.href = ${JSON.stringify(`${base}backgrounds/`)} + encodeURIComponent(name) + (matchMedia(${JSON.stringify(PHONE_MEDIA)}).matches ? '-phone.avif' : '.avif');
+  link.href = ${JSON.stringify(`${base}backgrounds/`)} + encodeURIComponent(name) + (matchMedia(${JSON.stringify(PHONE_MEDIA)}).matches ? '-phone.avif' : '.avif') + ${JSON.stringify(IMAGE_VERSION)};
   link.setAttribute('fetchpriority', 'high');
   document.head.appendChild(link);
 })();`

@@ -6,7 +6,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { BACKGROUND_NAMES, BACKGROUNDS, BackgroundName } from '../backgrounds';
-import { HAZE, heroHeight, IMAGE_FADE, MOBILE_MAX, SATURATION, Stop, VEIL, VEIL_COLUMN } from '../heroLayers';
+import { HAZE, heroHeight, IMAGE_FADE, MOBILE_MAX, Stop, VEIL, VEIL_COLUMN, WIDE, WIDE_HAZE, WIDE_VEIL } from '../heroLayers';
 
 type Rgb = readonly [number, number, number];
 
@@ -59,17 +59,25 @@ const PAPER = cssColor('bg');
 async function renderHero(name: BackgroundName, viewport: number, viewportHeight: number) {
   const { look } = BACKGROUNDS[name];
   const mobile = viewport <= MOBILE_MAX;
-  const height = Math.round(heroHeight(viewportHeight));
-  const scale = (mobile ? look.mobileScale : look.scale) ?? 1;
+  const height = Math.round(heroHeight(viewport, viewportHeight));
+  const wide = viewport >= WIDE.minViewport;
+  const scale = wide ? 1 : ((mobile ? look.mobileScale : look.scale) ?? 1);
   const position = look.position ?? 'center top';
   const [px, py] = fractions(mobile ? (look.mobilePosition ?? position) : position);
-  const boxWidth = Math.round(mobile ? viewport : viewport * scale);
-  const boxHeight = Math.round(height * scale);
-  const boxLeft = Math.round((viewport - boxWidth) / 2);
 
-  // object-fit: cover with object-position.
   const file = sharp(path.join(root, '..', 'public', 'backgrounds', `${name}.webp`)).removeAlpha().toColourspace('srgb');
   const { width: w, height: h } = await file.metadata();
+  const boxWidth = Math.round(wide ? (height * w) / h : mobile ? viewport : viewport * scale);
+  const boxHeight = Math.round(height * scale);
+  const onLeft = look.wide.at < 0.5;
+  const beside = look.wide.at * viewport - look.wide.focus * boxWidth;
+  const boxLeft = Math.round(
+    wide ? (onLeft ? Math.min(0, beside) : Math.max(viewport - boxWidth, beside)) : (viewport - boxWidth) / 2,
+  );
+  const columnHalf = wide ? VEIL_COLUMN.wideHalfWidth : VEIL_COLUMN.halfWidth;
+  const columnEdge = wide ? VEIL_COLUMN.wideSoftEdge : VEIL_COLUMN.softEdge;
+
+  // object-fit: cover with object-position.
   const cover = Math.max(boxWidth / w, boxHeight / h);
   const width = Math.max(boxWidth, Math.round(w * cover));
   const fullHeight = Math.max(boxHeight, Math.round(h * cover));
@@ -90,8 +98,8 @@ async function renderHero(name: BackgroundName, viewport: number, viewportHeight
 
   for (let y = 0; y < height; y += STEP) {
     const row = new Float64Array(Math.floor(columnWidth / STEP));
-    const haze = alphaAt(HAZE, y / height);
-    const veil = alphaAt(VEIL, y);
+    const haze = alphaAt(wide ? WIDE_HAZE : HAZE, y / height);
+    const veil = alphaAt(wide ? WIDE_VEIL : VEIL, y);
     for (let i = 0; i < row.length; i++) {
       const x = left + i * STEP;
       const bx = x - boxLeft;
@@ -100,7 +108,6 @@ async function renderHero(name: BackgroundName, viewport: number, viewportHeight
 
       const lit = (channel: number) => (inside ? (data[at + channel] ?? 0) : 255);
       const [r, g, b] = [lit(0), lit(1), lit(2)];
-      const grey = 0.213 * r + 0.715 * g + 0.072 * b;
 
       // A zoomed-out still fades into the white base at its edges.
       let mask = 1;
@@ -108,12 +115,14 @@ async function renderHero(name: BackgroundName, viewport: number, viewportHeight
         mask = clamp((1 - y / boxHeight) / (1 - IMAGE_FADE.bottomFrom));
         if (!mobile) mask *= clamp(Math.min(bx, boxWidth - bx) / (boxWidth * IMAGE_FADE.side));
       }
-      const edge = VEIL_COLUMN.halfWidth - Math.abs(x - viewport / 2);
-      const column = viewport >= VEIL_COLUMN.minViewport ? clamp(edge / VEIL_COLUMN.softEdge) : 1;
+      if (wide && inside) {
+        mask = clamp((onLeft ? 1 - bx / boxWidth : bx / boxWidth) / WIDE.fade);
+      }
+      const edge = columnHalf - Math.abs(x - viewport / 2);
+      const column = viewport >= VEIL_COLUMN.minViewport ? clamp(edge / columnEdge) : 1;
 
       const shown = (value: number, paper: number) => {
-        const saturated = clamp(grey + (value - grey) * SATURATION, 255);
-        const tinted = ((saturated * mask + 255 * (1 - mask)) * paper) / 255;
+        const tinted = ((value * mask + 255 * (1 - mask)) * paper) / 255;
         const hazed = tinted + (paper - tinted) * haze;
         return hazed + (paper - hazed) * veil * column;
       };
@@ -168,7 +177,10 @@ const SCREENS = [
   [390, 844],
   [768, 1024],
   [1280, 800],
+  [1366, 768],
+  [1440, 900],
   [1920, 1080],
+  [2520, 1250],
 ] as const;
 
 describe('text over the backgrounds', () => {

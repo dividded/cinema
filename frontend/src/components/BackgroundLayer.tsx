@@ -1,6 +1,7 @@
 import styled from '@emotion/styled'
 import { useState } from 'react'
-import { HAZE, HERO, IMAGE_FADE, MOBILE_MAX, PHONE_MEDIA, SATURATION, Stop, VEIL, VEIL_COLUMN } from '../heroLayers'
+import { HAZE, HERO, IMAGE_FADE, MOBILE_MAX, PHONE_MEDIA, Stop, VEIL, VEIL_COLUMN, WIDE, WIDE_HAZE, WIDE_VEIL } from '../heroLayers'
+import { BackgroundLook } from '../backgrounds'
 import { ResolvedBackground } from '../hooks/useRotatingBackground'
 
 const Hero = styled.div`
@@ -11,6 +12,10 @@ const Hero = styled.div`
   height: min(${HERO.viewportShare * 100}vh, ${HERO.maxHeight}px);
   z-index: 0;
   overflow: hidden;
+
+  @media (min-width: ${WIDE.minViewport}px) {
+    height: min(${HERO.viewportShare * 100}vh, ${WIDE.maxHeight}px);
+  }
   pointer-events: none;
   isolation: isolate;
   /* White, so that the tint makes it exactly paper wherever the still doesn't reach. */
@@ -36,16 +41,40 @@ function zoomStyles(scale: number, sides: boolean): string {
   `
 }
 
-const Image = styled.img<{ $position: string; $mobilePosition: string; $scale: number; $mobileScale: number }>`
+/** Beside the text and never short of the screen's edge; see WIDE. */
+function wideStyles({ focus, at }: BackgroundLook['wide']): string {
+  const onLeft = at < 0.5
+  const mask = `linear-gradient(to ${onLeft ? 'left' : 'right'}, transparent, #000 ${WIDE.fade * 100}%)`
+  return `
+    position: absolute;
+    ${onLeft ? 'left' : 'right'}: 0;
+    transform: translateX(${
+      onLeft
+        ? `min(0px, ${at * 100}vw - ${focus * 100}%)`
+        : `max(0px, ${(at - 1) * 100}vw + ${(1 - focus) * 100}%)`
+    });
+    width: auto;
+    max-width: none;
+    height: 100%;
+    margin-left: 0;
+    -webkit-mask-image: ${mask};
+    mask-image: ${mask};
+  `
+}
+
+const Image = styled.img<{ $wide: BackgroundLook['wide']; $position: string; $mobilePosition: string; $scale: number; $mobileScale: number }>`
   display: block;
   ${(p) => zoomStyles(p.$scale, true)}
   object-fit: cover;
   object-position: ${(p) => p.$position};
-  filter: saturate(${SATURATION});
 
   @media (max-width: ${MOBILE_MAX}px) {
     ${(p) => zoomStyles(p.$mobileScale, false)}
     object-position: ${(p) => p.$mobilePosition};
+  }
+
+  @media (min-width: ${WIDE.minViewport}px) {
+    ${(p) => wideStyles(p.$wide)}
   }
 
   /* Only images that arrive after first paint fade in; cached ones show instantly. */
@@ -79,9 +108,30 @@ const Haze = styled.div`
   position: absolute;
   inset: 0;
   background: ${paperGradient(HAZE, (at) => `${at * 100}%`)};
+
+  @media (min-width: ${WIDE.minViewport}px) {
+    background: ${paperGradient(WIDE_HAZE, (at) => `${at * 100}%`)};
+  }
 `
 
-const COLUMN_MASK = `linear-gradient(to right, transparent, #000 ${VEIL_COLUMN.softEdge}px, #000 calc(100% - ${VEIL_COLUMN.softEdge}px), transparent)`
+// Eased, because a straight ramp shows as a line where it starts and ends.
+const columnMask = (softEdge: number): string => `linear-gradient(to right, ${[
+  [0, 0],
+  [0.25, 0.1],
+  [0.5, 0.4],
+  [0.75, 0.8],
+  [1, 1],
+]
+  .flatMap(([at = 0, alpha = 0], i, all) => {
+    const [, mirrored = 0] = all[all.length - 1 - i] ?? []
+    return [
+      { at: `${at * softEdge}px`, alpha, order: i },
+      { at: `calc(100% - ${(1 - at) * softEdge}px)`, alpha: mirrored, order: all.length + i },
+    ]
+  })
+  .sort((a, b) => a.order - b.order)
+  .map((stop) => `rgba(0, 0, 0, ${stop.alpha}) ${stop.at}`)
+  .join(', ')})`
 
 const Veil = styled.div`
   position: absolute;
@@ -91,8 +141,16 @@ const Veil = styled.div`
   @media (min-width: ${VEIL_COLUMN.minViewport}px) {
     left: calc(50% - ${VEIL_COLUMN.halfWidth}px);
     right: calc(50% - ${VEIL_COLUMN.halfWidth}px);
-    -webkit-mask-image: ${COLUMN_MASK};
-    mask-image: ${COLUMN_MASK};
+    -webkit-mask-image: ${columnMask(VEIL_COLUMN.softEdge)};
+    mask-image: ${columnMask(VEIL_COLUMN.softEdge)};
+  }
+
+  @media (min-width: ${WIDE.minViewport}px) {
+    background: ${paperGradient(WIDE_VEIL, (at) => `${at}px`)};
+    left: calc(50% - ${VEIL_COLUMN.wideHalfWidth}px);
+    right: calc(50% - ${VEIL_COLUMN.wideHalfWidth}px);
+    -webkit-mask-image: ${columnMask(VEIL_COLUMN.wideSoftEdge)};
+    mask-image: ${columnMask(VEIL_COLUMN.wideSoftEdge)};
   }
 `
 
@@ -126,6 +184,7 @@ function HeroImage({ background }: { background: ResolvedBackground }) {
           }}
           data-pending={state === 'pending' ? '' : undefined}
           data-fade={state !== 'unknown' ? '' : undefined}
+          $wide={look.wide}
           $position={position}
           $mobilePosition={look.mobilePosition ?? position}
           $scale={look.scale ?? 1}
