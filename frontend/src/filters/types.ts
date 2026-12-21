@@ -1,10 +1,13 @@
-import type { ListHitsByTitle } from '../hooks/useListHits';
+import type { ListHitsByFilm } from '../hooks/useListHits';
 import { Movie } from '../types/movie';
+import { movieKey } from '../utils/movies';
 
 /** What filters can look at besides the movie itself. */
 export interface FilterContext {
-  /** The lists each movie title is on (empty until the lists have loaded). */
-  listHits: ListHitsByTitle;
+  /** The lists each movie is on, by movieKey (empty until the lists have loaded). */
+  listHits: ListHitsByFilm;
+  /** filmKeys of the saved films (may be left empty while the Saved filter is off). */
+  savedKeys: ReadonlySet<string>;
 }
 
 export type MoviePredicate = (movie: Movie, context: FilterContext) => boolean;
@@ -31,5 +34,5 @@ export interface FilterResult {
   dateMeta: Readonly<Record<string, DateFilterMeta>>;
 }
 
-export const movieCardKey = (date: string, title: string): string =>
-  `${date}|${title}`;
+export const movieCardKey = (date: string, movie: Pick<Movie, 'title' | 'year'>): string =>
+  `${date}|${movieKey(movie)}`;

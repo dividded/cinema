@@ -1,16 +1,19 @@
 import { useMemo } from 'react';
-import { Movie } from '../types/movie';
-import { getTodayInIsrael } from '../utils/dateTime';
+import { Movie, Screening } from '../types/movie';
+import { dateOf } from '../utils/dateTime';
 import {
   MoviesByDate,
-  getMovieDatesCount,
+  getScreeningsByFilm,
   groupMoviesByDate,
+  upcomingMovies,
 } from '../utils/movies';
+import { ScheduleClock } from './useClock';
 
 export interface MovieIndex {
   moviesByDate: MoviesByDate;
-  movieDatesCount: ReadonlyMap<string, number>;
+  screeningsByFilm: ReadonlyMap<string, readonly Screening[]>;
   visibleDates: string[];
+  today: string;
 }
 
 // A day without movies is shown only as a short gap between days with screenings (e.g. a
@@ -35,18 +38,27 @@ function datesToShow(dates: string[], moviesByDate: MoviesByDate): string[] {
 }
 
 /**
+ * The upcoming part of the schedule.
+ *
  * @param fetchedDates Dates the API has data for. Only these can be shown, so a day that
  * was never fetched doesn't appear as "no movies".
  */
-export const useMovieIndex = (movies: Movie[], fetchedDates: string[]): MovieIndex =>
-  useMemo(() => {
-    const todayInIsrael = getTodayInIsrael();
-    const moviesByDate = groupMoviesByDate(movies);
-    const upcomingDates = fetchedDates.filter((date) => date >= todayInIsrael);
+export function buildMovieIndex(movies: readonly Movie[], fetchedDates: readonly string[], clock: ScheduleClock): MovieIndex {
+  const { today, started } = clock;
+  const upcoming = upcomingMovies(movies, started);
+  const moviesByDate = groupMoviesByDate(upcoming);
+  // Today disappears once everything that was on has started.
+  const todayIsOver =
+    moviesByDate[today] === undefined && movies.some((m) => m.screenings.some((s) => dateOf(s.dateTime) === today));
+  const dates = fetchedDates.filter((date) => date >= today && !(date === today && todayIsOver));
 
-    return {
-      moviesByDate,
-      movieDatesCount: getMovieDatesCount(movies),
-      visibleDates: datesToShow(upcomingDates, moviesByDate),
-    };
-  }, [movies, fetchedDates]);
+  return {
+    moviesByDate,
+    screeningsByFilm: getScreeningsByFilm(upcoming),
+    visibleDates: datesToShow(dates, moviesByDate),
+    today,
+  };
+}
+
+export const useMovieIndex = (movies: Movie[], fetchedDates: string[], clock: ScheduleClock): MovieIndex =>
+  useMemo(() => buildMovieIndex(movies, fetchedDates, clock), [movies, fetchedDates, clock]);

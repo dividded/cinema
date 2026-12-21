@@ -13,6 +13,8 @@ const Box = styled.div`
   text-align: center;
 
   p {
+    min-width: 0;
+    overflow-wrap: anywhere;
     color: var(--ink);
     font-family: 'Cormorant Garamond Variable', 'Cormorant Garamond', Georgia, serif;
     font-style: italic;
@@ -37,11 +39,22 @@ const Box = styled.div`
  * Shown when the search and filters hide everything: names what is active and offers to
  * clear it, e.g. Nothing matches “vertigo” and Pre-2020.
  */
-export function NoMatches({ query, filters, onClear }: { query: string; filters: readonly string[]; onClear: () => void }) {
+export function NoMatches({
+  query,
+  filters,
+  message,
+  onClear,
+}: {
+  query: string;
+  filters: readonly string[];
+  /** Replaces the usual "Nothing matches …" text. */
+  message?: string;
+  onClear: () => void;
+}) {
   const parts = [...(query.trim() === '' ? [] : [`“${query.trim()}”`]), ...filters];
   return (
     <Box>
-      <p>Nothing matches {parts.length > 0 ? parts.join(' and ') : 'the filters'}.</p>
+      <p>{message ?? `Nothing matches ${parts.length > 0 ? parts.join(' and ') : 'the filters'}.`}</p>
       <button type="button" onClick={onClear}>
         Clear
       </button>

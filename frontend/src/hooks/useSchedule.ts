@@ -45,16 +45,18 @@ interface ScheduleState {
   schedule: Schedule | null;
   text: string | null;
   error: boolean;
+  /** The request for fresh data has finished (successfully or not). */
+  checked: boolean;
 }
 
 /**
  * Renders the last known schedule instantly from localStorage, then revalidates it
  * in the background and re-renders only if the data actually changed.
  */
-export function useSchedule(): { schedule: Schedule | null; error: boolean } {
+export function useSchedule(): { schedule: Schedule | null; error: boolean; checked: boolean } {
   const [state, setState] = useState((): ScheduleState => {
     const cached = readCachedSchedule();
-    return { schedule: cached?.schedule ?? null, text: cached?.text ?? null, error: false };
+    return { schedule: cached?.schedule ?? null, text: cached?.text ?? null, error: false, checked: false };
   });
 
   useEffect(() => {
@@ -66,11 +68,14 @@ export function useSchedule(): { schedule: Schedule | null; error: boolean } {
         if (cancelled) return;
         if (!schedule) throw new Error('The schedule has an unexpected shape');
         writeCachedSchedule(text);
-        setState((current) => (current.text === text ? current : { schedule, text, error: false }));
+        setState((current) =>
+          // Keeping the old object when nothing changed spares re-rendering the list.
+          current.text === text ? { ...current, checked: true } : { schedule, text, error: false, checked: true },
+        );
       })
       .catch((err: unknown) => {
         console.error('Error fetching movies:', err);
-        if (!cancelled) setState((current) => (current.schedule ? current : { ...current, error: true }));
+        if (!cancelled) setState((current) => ({ ...current, error: current.schedule === null, checked: true }));
       });
 
     return () => {
@@ -78,5 +83,5 @@ export function useSchedule(): { schedule: Schedule | null; error: boolean } {
     };
   }, []);
 
-  return { schedule: state.schedule, error: state.error };
+  return { schedule: state.schedule, error: state.error, checked: state.checked };
 }

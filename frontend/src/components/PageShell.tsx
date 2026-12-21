@@ -19,16 +19,14 @@ const Nav = styled.nav`
   text-transform: uppercase;
 
   a {
-    color: var(--ink-soft);
+    color: var(--ink);
     text-decoration: none;
     padding-bottom: 0.1rem;
     border-bottom: 1px solid transparent;
-    opacity: 0.75;
     transition: opacity 0.15s ease, border-color 0.15s ease;
   }
   a:hover,
   a[aria-current='page'] {
-    opacity: 1;
     color: var(--ink);
     border-bottom-color: var(--ink);
   }

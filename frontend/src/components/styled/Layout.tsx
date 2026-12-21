@@ -21,8 +21,8 @@ export const Header = styled.header`
   justify-content: space-between;
   gap: 0.75rem 1.5rem;
   margin: 0 auto 1.75rem;
-  /* Sit a bit lower in the existing hero fade — no extra veil/glow */
-  padding: 2.75rem 1.25rem 1.15rem;
+  /* A strip of the still shows with no text on it. */
+  padding: 4.25rem 1.25rem 1.15rem;
   max-width: 820px;
   text-align: left;
   border-bottom: 1px solid var(--line);
@@ -30,7 +30,7 @@ export const Header = styled.header`
   @media (max-width: 768px) {
     flex-direction: column;
     align-items: stretch;
-    padding: 2.1rem 1rem 1rem;
+    padding: 3.5rem 1rem 1rem;
     margin-bottom: 1.4rem;
     gap: 0.65rem;
   }
@@ -89,7 +89,7 @@ export const HeaderControls = styled.div`
   gap: 0.85rem 1.25rem;
   flex: 1 1 14rem;
   min-width: 12rem;
-  max-width: 26rem;
+  max-width: 32rem;
   margin: 0;
 
   @media (max-width: 768px) {
@@ -99,6 +99,16 @@ export const HeaderControls = styled.div`
     width: 100%;
     justify-content: flex-start;
     gap: 1rem 1.25rem;
+  }
+
+  /* Phones: smaller filters, so they share one row with the search. */
+  @media (max-width: 480px) {
+    gap: 0.7rem 1rem;
+
+    button {
+      font-size: 0.8rem;
+      letter-spacing: 0.03em;
+    }
   }
 `
 

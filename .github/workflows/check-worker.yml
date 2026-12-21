@@ -48,7 +48,7 @@ jobs:
         run: npx wrangler deploy --dry-run --outdir dist
 
       - name: Lint scripts
-        run: bash -n scripts/refresh-and-verify.sh
+        run: bash -n scripts/refresh-and-verify.sh && bash -n scripts/verify-health.sh
 
   deploy:
     needs: check

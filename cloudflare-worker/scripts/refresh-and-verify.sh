@@ -17,17 +17,4 @@ case "$status" in
   *)   echo "Refresh failed with HTTP $status"; exit 1 ;;
 esac
 
-curl -fsS "$base/api/health" | node -e '
-  const meta = JSON.parse(require("fs").readFileSync(0, "utf8"));
-  const minDaysAhead = Number(process.env.MIN_DAYS_AHEAD ?? 14);
-  const maxAgeSeconds = Number(process.env.MAX_AGE_SECONDS ?? 3600);
-  const ageSeconds = Math.round((Date.now() - Date.parse(meta.updatedAt)) / 1000);
-  const minLastDate = new Date(Date.now() + minDaysAhead * 864e5).toISOString().slice(0, 10);
-
-  console.log("Health:", JSON.stringify(meta));
-  const fail = msg => { console.error(msg); process.exit(1); };
-  if (!(meta.movieCount > 0)) fail("No movies stored");
-  if (!(ageSeconds <= maxAgeSeconds)) fail(`Data is ${ageSeconds}s old (max ${maxAgeSeconds}s)`);
-  if (!(meta.lastScreeningDate >= minLastDate)) fail(`Last screening ${meta.lastScreeningDate} is before ${minLastDate}`);
-  console.log(`OK: ${meta.movieCount} movies, updated ${ageSeconds}s ago, screenings through ${meta.lastScreeningDate}.`);
-'
+"$(dirname "$0")/verify-health.sh" "$base"

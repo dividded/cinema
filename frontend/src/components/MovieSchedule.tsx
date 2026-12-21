@@ -1,10 +1,10 @@
 import { memo, useRef } from 'react';
 import { FilterResult, movieCardKey } from '../filters/types';
 import { useApplyScheduleVisibility } from '../hooks/useApplyScheduleVisibility';
-import { ListHitsByTitle } from '../hooks/useListHits';
+import { ListHitsByFilm } from '../hooks/useListHits';
 import { MovieIndex } from '../hooks/useMovieIndex';
-import { formatHebrewDate } from '../utils/dateTime';
-import { DayGroup, isDateWeekend, isMorningOnlyMovie } from '../utils/movies';
+import { formatDateHeader } from '../utils/dateTime';
+import { DayGroup, isDateWeekend, filmKey, isMorningOnlyMovie, movieKey } from '../utils/movies';
 import { MovieCard } from './MovieCard';
 import { NoMoviesCard } from './NoMoviesCard';
 import { DateHeader } from './styled/DateHeader';
@@ -15,8 +15,11 @@ interface DateSectionBlockProps {
   meta: FilterResult['dateMeta'][string] | undefined;
   movies: DayGroup['movies'] | undefined;
   isWeekend: boolean;
-  movieDatesCount: MovieIndex['movieDatesCount'];
-  listHits: ListHitsByTitle;
+  screeningsByFilm: MovieIndex['screeningsByFilm'];
+  listHits: ListHitsByFilm;
+  today: string;
+  /** Past days: no ticket links, and the year is always shown. */
+  history?: boolean;
 }
 
 const dateSectionPropsAreEqual = (
@@ -26,7 +29,9 @@ const dateSectionPropsAreEqual = (
   prev.date === next.date &&
   prev.isWeekend === next.isWeekend &&
   prev.movies === next.movies &&
-  prev.movieDatesCount === next.movieDatesCount &&
+  prev.screeningsByFilm === next.screeningsByFilm &&
+  prev.today === next.today &&
+  prev.history === next.history &&
   prev.listHits === next.listHits &&
   prev.meta?.hasAnyMovies === next.meta?.hasAnyMovies &&
   prev.meta?.hasVisibleMovies === next.meta?.hasVisibleMovies &&
@@ -37,8 +42,10 @@ const DateSectionBlock = memo(function DateSectionBlock({
   meta,
   movies,
   isWeekend,
-  movieDatesCount,
+  screeningsByFilm,
   listHits,
+  today,
+  history = false,
 }: DateSectionBlockProps) {
   const hasAnyMovies = meta?.hasAnyMovies ?? Boolean(movies?.length);
   const hasVisibleMovies = meta?.hasVisibleMovies ?? hasAnyMovies;
@@ -48,18 +55,20 @@ const DateSectionBlock = memo(function DateSectionBlock({
   return (
     <DateSection data-date-section={date}>
       <DateHeader isWeekend={isWeekend} isMorningOnly={isMorningOnly}>
-        {formatHebrewDate(date)}
+        {formatDateHeader(date, today, history)}
       </DateHeader>
       {hasAnyMovies ? (
         (movies ?? []).map((movie) => (
           <MovieCard
-            key={movieCardKey(date, movie.title)}
-            movieKey={movieCardKey(date, movie.title)}
+            key={movieCardKey(date, movie)}
+            cardKey={movieCardKey(date, movie)}
+            date={date}
             movie={movie}
             isWeekend={isWeekend}
             isMorningOnly={!isWeekend && isMorningOnlyMovie(movie)}
-            movieDatesCount={movieDatesCount}
-            listHits={listHits[movie.title]}
+            filmScreenings={screeningsByFilm.get(filmKey(movie))}
+            linkTickets={!history}
+            listHits={listHits[movieKey(movie)]}
           />
         ))
       ) : (
@@ -72,7 +81,7 @@ const DateSectionBlock = memo(function DateSectionBlock({
 interface MovieScheduleProps {
   index: MovieIndex;
   filterResult: FilterResult;
-  listHits: ListHitsByTitle;
+  listHits: ListHitsByFilm;
 }
 
 export { DateSectionBlock };
@@ -83,7 +92,7 @@ export const MovieSchedule = memo(function MovieSchedule({
   listHits,
 }: MovieScheduleProps) {
   const listRef = useRef<HTMLDivElement>(null);
-  const { moviesByDate, movieDatesCount, visibleDates } = index;
+  const { moviesByDate, screeningsByFilm, visibleDates, today } = index;
 
   useApplyScheduleVisibility(listRef, filterResult);
 
@@ -96,8 +105,9 @@ export const MovieSchedule = memo(function MovieSchedule({
           meta={filterResult.dateMeta[date]}
           movies={moviesByDate[date]?.movies}
           isWeekend={isDateWeekend(date)}
-          movieDatesCount={movieDatesCount}
+          screeningsByFilm={screeningsByFilm}
           listHits={listHits}
+          today={today}
         />
       ))}
     </MovieList>

@@ -47,3 +47,34 @@ describe('BatchedFetcher.fetchDays', () => {
     expect(byDate['2025-01-28']).toMatchObject({ ok: true, movies: [] });
   });
 });
+
+describe('BatchedFetcher.fetchMoviesForDates', () => {
+  const fetcher = new BatchedFetcher({ batchSize: 1, minBatchDelayMs: 0, maxBatchDelayMs: 0, retryRounds: 0 });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const page = (day: string, year: string, extra = '') =>
+    htmlResponse(
+      `<span class="main-date">x ${day}.01.26</span><div class="text-content">` +
+        `<div class="title"><h3><a href="/film">רעש</a></h3><p>${year}</p></div>${extra}` +
+        `<span class="time">20:00</span></div>`,
+    );
+
+  it('keeps same-title films from different years apart and merges the rest', async () => {
+    vi.spyOn(global, 'fetch').mockImplementation(input => {
+      const date = requestUrl(input).searchParams.get('date');
+      if (date === '2026-01-01') return page('01', '1990');
+      if (date === '2026-01-02') return page('02', '2020');
+      return page('03', '', '<h4>בימוי:פלוני</h4>');
+    });
+
+    const movies = await fetcher.fetchMoviesForDates(['2026-01-03', '2026-01-01', '2026-01-02']);
+
+    expect(movies.map(movie => [movie.year, movie.director, movie.screenings.map(s => s.dateTime)])).toEqual([
+      [1990, 'פלוני', ['2026-01-01 20:00', '2026-01-03 20:00']],
+      [2020, undefined, ['2026-01-02 20:00']],
+    ]);
+  });
+});

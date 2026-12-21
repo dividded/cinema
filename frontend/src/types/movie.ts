@@ -3,8 +3,7 @@ import { z } from 'zod';
 export const ScreeningSchema = z.object({
   dateTime: z.string(),
   venue: z.string(),
-  language: z.string().optional(),
-  subtitles: z.string().optional(),
+  ticketUrl: z.string().optional(),
 });
 export type Screening = z.infer<typeof ScreeningSchema>;
 
@@ -14,6 +13,11 @@ export const MovieSchema = z.object({
   altName: z.string().optional(),
   year: z.number().optional(),
   durationMinutes: z.number().optional(),
+  director: z.string().optional(),
+  /** Spoken languages, as Hebrew names. */
+  languages: z.array(z.string()).optional(),
+  /** Subtitle languages, as Hebrew names; empty when there are none. */
+  subtitles: z.array(z.string()).optional(),
   imgUrl: z.string().optional(),
   siteUrl: z.string().optional(),
   screenings: z.array(ScreeningSchema),

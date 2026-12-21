@@ -1,0 +1,31 @@
+# Fails (so GitHub emails the owner) when the live schedule data is unreachable, stale or incomplete.
+name: Check live data
+
+on:
+  schedule:
+    # Daily, after the worker's 03:17 UTC refresh.
+    - cron: '47 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Check health
+        env:
+          MIN_DAYS_AHEAD: 7
+          MAX_AGE_SECONDS: 93600
+          FAIL_ON_MISSING_DATES: 1
+          RETRIES: 4
+        run: cloudflare-worker/scripts/verify-health.sh https://cinema-api.cinematheque.workers.dev

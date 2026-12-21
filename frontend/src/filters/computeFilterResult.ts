@@ -19,7 +19,8 @@ export const movieMatchesFilters = (
   if (query) {
     const matchesSearch =
       movie.title.toLowerCase().includes(query) ||
-      (movie.altName?.toLowerCase().includes(query) ?? false);
+      (movie.altName?.toLowerCase().includes(query) ?? false) ||
+      (movie.director?.toLowerCase().includes(query) ?? false);
     if (!matchesSearch) return false;
   }
 
@@ -49,7 +50,7 @@ export const computeFilterResult = (
       if (!movieMatchesFilters(movie, state, context)) continue;
 
       hasVisibleMovies = true;
-      visibleMovieKeys.add(movieCardKey(date, movie.title));
+      visibleMovieKeys.add(movieCardKey(date, movie));
 
       for (const screening of movie.screenings) {
         if (!isBeforeEvening(timeOf(screening.dateTime))) isMorningOnly = false;

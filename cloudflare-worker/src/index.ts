@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { findSame, israelDateTime, mergeMovies, withPastScreenings } from './merge';
 
 export interface Env {
   MOVIES_KV: KVNamespace;
@@ -20,7 +21,7 @@ const MovieSchema = z.looseObject({
   year: z.number().optional(),
   siteUrl: z.string().optional(),
 });
-type Movie = z.infer<typeof MovieSchema>;
+export type Movie = z.infer<typeof MovieSchema>;
 
 const DayResultSchema = z.object({
   date: z.string(),
@@ -162,25 +163,6 @@ function todayInIsrael(): string {
 
 const screeningDate = (screening: Screening) => screening.dateTime.slice(0, 10);
 
-/** Combines movies with the same title into one entry holding all of their screenings. */
-function mergeMovies(movies: Movie[]): Movie[] {
-  const byTitle = new Map<string, Movie>();
-  for (const movie of movies) {
-    const existing = byTitle.get(movie.title);
-    if (!existing) {
-      byTitle.set(movie.title, { ...movie, screenings: [...movie.screenings] });
-      continue;
-    }
-    for (const screening of movie.screenings) {
-      const duplicate = existing.screenings.some(
-        s => s.dateTime === screening.dateTime && s.venue === screening.venue,
-      );
-      if (!duplicate) existing.screenings.push(screening);
-    }
-  }
-  return [...byTitle.values()];
-}
-
 /** Splits a merged movie list back into per-date entries (used once, to seed the day store). */
 function daysFromMovies(movies: Movie[], fetchedAt: string): DayStore {
   const moviesByDate: Record<string, Movie[]> = {};
@@ -273,6 +255,7 @@ async function refreshMovies(env: Env): Promise<RefreshMeta> {
   const k = keys(env);
   const now = new Date().toISOString();
   const today = todayInIsrael();
+  const israelNow = israelDateTime(new Date(now));
 
   // Load every month this refresh can touch: the fetch window plus any returned dates.
   const months = new Set(results.map(day => monthOf(day.date)));
@@ -281,7 +264,9 @@ async function refreshMovies(env: Env): Promise<RefreshMeta> {
   const stores = await loadMonthStores(env, [...months], now);
   for (const day of results) {
     const monthStore = (stores[monthOf(day.date)] ??= {});
-    if (day.ok) monthStore[day.date] = { movies: day.movies, fetchedAt: now };
+    if (!day.ok) continue;
+    const stored = monthStore[day.date]?.movies ?? [];
+    monthStore[day.date] = { movies: withPastScreenings(stored, day.movies, israelNow), fetchedAt: now };
   }
 
   const store: DayStore = Object.fromEntries(Object.values(stores).flatMap(monthStore => Object.entries(monthStore)));
@@ -344,7 +329,7 @@ async function rebuildHistoryIndexes(
   const now = new Date().toISOString();
 
   const history: HistoryIndex = { updatedAt: now, months: [] };
-  const byTitle = new Map<string, ScreenedIndex['movies'][number]>();
+  const byTitle = new Map<string, ScreenedIndex['movies']>();
   for (const [i, month] of months.entries()) {
     const monthStore = stores[i] ?? {};
     const past = historyMonth(month, monthStore, today);
@@ -354,17 +339,15 @@ async function rebuildHistoryIndexes(
     const days = Object.entries(monthStore).sort(([a], [b]) => a.localeCompare(b));
     for (const [, day] of days) {
       for (const movie of day.movies) {
-        let entry = byTitle.get(movie.title);
+        const sameTitle = byTitle.get(movie.title) ?? [];
+        let entry = findSame(sameTitle, movie);
         if (!entry) {
-          entry = {
-            title: movie.title,
-            ...(movie.altName != null && { altName: movie.altName }),
-            ...(movie.year != null && { year: movie.year }),
-            ...(movie.siteUrl != null && { siteUrl: movie.siteUrl }),
-            screenings: [],
-          };
-          byTitle.set(movie.title, entry);
+          entry = { title: movie.title, screenings: [] };
+          byTitle.set(movie.title, [...sameTitle, entry]);
         }
+        entry.altName ??= movie.altName;
+        entry.year ??= movie.year;
+        entry.siteUrl ??= movie.siteUrl;
         for (const screening of movie.screenings) {
           if (!entry.screenings.includes(screening.dateTime)) entry.screenings.push(screening.dateTime);
         }
@@ -372,7 +355,7 @@ async function rebuildHistoryIndexes(
     }
   }
   history.months.reverse();
-  const screened: ScreenedIndex = { updatedAt: now, movies: [...byTitle.values()] };
+  const screened: ScreenedIndex = { updatedAt: now, movies: [...byTitle.values()].flat() };
   for (const movie of screened.movies) movie.screenings.sort();
 
   await Promise.all([

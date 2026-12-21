@@ -14,9 +14,10 @@ import {
   fetchScreened,
   useLoaded,
 } from '../hooks/useHistoryData';
-import { HistoryMonth } from '../types/movie';
+import { HistoryMonth, Screening } from '../types/movie';
 import { useListHits } from '../hooks/useListHits';
-import { isDateWeekend } from '../utils/movies';
+import { useUrlQuery } from '../hooks/useUrlQuery';
+import { isDateWeekend, movieKey } from '../utils/movies';
 import { getTodayInIsrael } from '../utils/dateTime';
 import { groupMoviesByDate } from '../utils/movies';
 import { formatMonth, formatShortDate } from '../utils/format';
@@ -47,6 +48,21 @@ const MonthBar = styled.nav`
 
   @media (max-width: 768px) {
     padding: 0.5rem 1rem;
+  }
+
+  /* Clear while it sits over the still; fills in as it scrolls up to stick. Browsers
+     without scroll-driven animations keep it filled. */
+  @supports (animation-timeline: scroll()) {
+    animation: fill-in linear both;
+    animation-timeline: scroll();
+    animation-range: 60px 180px;
+  }
+  @keyframes fill-in {
+    from {
+      background: transparent;
+      backdrop-filter: none;
+      border-color: transparent;
+    }
   }
 `;
 
@@ -149,6 +165,7 @@ const Dates = styled.div`
 function MonthSection({ data }: { data: HistoryMonth }) {
   const moviesByDate = useMemo(() => groupMoviesByDate(data.movies), [data.movies]);
   const listHits = useListHits(data.movies);
+  const today = getTodayInIsrael();
   return (
     <>
       <MonthHeading id={`month-${data.month}`}>
@@ -161,7 +178,9 @@ function MonthSection({ data }: { data: HistoryMonth }) {
           meta={undefined}
           movies={moviesByDate[date]?.movies}
           isWeekend={isDateWeekend(date)}
-          movieDatesCount={NO_COUNTS}
+          screeningsByFilm={NO_SCREENINGS}
+          today={today}
+          history
           listHits={listHits}
         />
       ))}
@@ -169,7 +188,7 @@ function MonthSection({ data }: { data: HistoryMonth }) {
   );
 }
 
-const NO_COUNTS: ReadonlyMap<string, number> = new Map();
+const NO_SCREENINGS: ReadonlyMap<string, readonly Screening[]> = new Map();
 
 function SearchResults({ query, onClear }: { query: string; onClear: () => void }) {
   const { data: screened, error } = useLoaded(fetchScreened);
@@ -198,7 +217,7 @@ function SearchResults({ query, onClear }: { query: string; onClear: () => void 
   return (
     <ResultList>
       {results.map((movie) => (
-        <Result key={movie.title}>
+        <Result key={movieKey(movie)}>
           <ResultTitle>
             <span>
               {movie.altName !== undefined && movie.altName !== '' && movie.altName !== movie.title ? (
@@ -212,7 +231,7 @@ function SearchResults({ query, onClear }: { query: string; onClear: () => void 
             </span>
             <span className="year">{movie.year ?? '—'}</span>
           </ResultTitle>
-          <ListBadges hits={listHits[movie.title] ?? []} />
+          <ListBadges hits={listHits[movieKey(movie)] ?? []} />
           <Dates aria-label={`Screened ${movie.past.length} times`}>
             {[...movie.past].reverse().map((dateTime) => (
               <span key={dateTime}>{formatShortDate(dateTime)}</span>
@@ -238,7 +257,7 @@ export default function HistoryPage() {
   const [failed, setFailed] = useState(false);
   const pendingJump = useRef<string | null>(null);
   const [activeMonth, setActiveMonth] = useState<string | null>(null);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useUrlQuery();
   const deferredQuery = useDeferredValue(query);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const searching = deferredQuery.trim().length >= 2;

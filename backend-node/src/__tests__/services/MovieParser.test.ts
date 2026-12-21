@@ -162,3 +162,62 @@ describe('MovieParser', () => {
     console.log(movies.map(m => m.title));
   });
 }); 
+
+describe('MovieParser with the 2026 layout', () => {
+  const html = fs.readFileSync(path.join(__dirname, '../../__fixtures__/cinema_2026_layout.html'), 'utf-8');
+  const movies = MovieParser.parseFromDateHtml(new JSDOM(html).window.document);
+  const find = (title: string) => movies.find(movie => movie.title === title);
+
+  it('reads metadata, lazy images and every showtime of the day with its booking link', () => {
+    expect(find('הציירת והגנב')).toEqual({
+      title: 'הציירת והגנב',
+      altName: 'The Painter and the Thief',
+      year: 2020,
+      director: "בנג'מין רי",
+      languages: ['אנגלית', 'נורווגית'],
+      subtitles: ['עברית'],
+      durationMinutes: 102,
+      imgUrl: 'https://www.cinema.co.il/wp-content/uploads/painter.jpg',
+      siteUrl: 'https://www.cinema.co.il/event/painter/',
+      screenings: [
+        { dateTime: '2026-12-24 11:00', venue: 'Cinematheque TLV', ticketUrl: 'https://cintlv.pres.global/order/135814' },
+        { dateTime: '2026-12-24 18:00', venue: 'Cinematheque TLV', ticketUrl: 'https://cintlv.pres.global/order/135815' },
+      ],
+    });
+  });
+
+  it('leaves out what the page does not state, including non-web links', () => {
+    const story = find('שעת סיפור');
+    expect(story).toMatchObject({ languages: ['עברית'], subtitles: [] });
+    expect(story?.year).toBeUndefined();
+    expect(story?.durationMinutes).toBeUndefined();
+    expect(story?.director).toBeUndefined();
+    expect(story?.screenings).toEqual([{ dateTime: '2026-12-24 16:45', venue: 'Cinematheque TLV' }]);
+  });
+
+  it('drops a repeated label', () => {
+    const doubled = html.replace('בימוי:', 'בימוי: בימוי: ');
+    const [first] = MovieParser.parseFromDateHtml(new JSDOM(doubled).window.document).filter(movie => movie.director !== undefined);
+    expect(first?.director).toBe("בנג'מין רי");
+  });
+
+  it('reads movies that only appear in a popup', () => {
+    const late = find('מופע לילה');
+    expect(late?.durationMinutes).toBeUndefined();
+    expect(late?.languages).toBeUndefined();
+    expect(late?.screenings[0]?.ticketUrl).toBe('https://cintlv.pres.global/order/136893');
+  });
+
+  it.each([
+    ['צרפתית, אנגלית, תרגום לעברית ואנגלית', ['צרפתית', 'אנגלית'], ['עברית', 'אנגלית']],
+    ['רוסית ואנגלית, תרגום לעברית ולאנגלית', ['רוסית', 'אנגלית'], ['עברית', 'אנגלית']],
+    ['וייטנאמית, תרגום לעברית', ['וייטנאמית'], ['עברית']],
+    ['עברית', ['עברית'], undefined],
+    ['אנגלית וספרדית | תרגום לעברית', ['אנגלית', 'ספרדית'], ['עברית']],
+  ])('splits the language line "%s"', (line, languages, subtitles) => {
+    const page = `<div class="text-content"><div class="title"><h3><a href="#">x</a></h3></div><h4>שפה:${line}</h4></div>`;
+    const [movie] = MovieParser.parseFromDateHtml(new JSDOM(page).window.document);
+    expect(movie?.languages).toEqual(languages);
+    expect(movie?.subtitles).toEqual(subtitles);
+  });
+});

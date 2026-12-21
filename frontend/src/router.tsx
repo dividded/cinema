@@ -11,6 +11,7 @@ import { PageShell } from './components/PageShell';
 import { LoadingMessage } from './components/LoadingMessage';
 import { ListIdSchema } from './lists/catalog';
 import SchedulePage from './pages/SchedulePage';
+import { parseSearch, stringifySearch } from './utils/searchParams';
 
 const rootSearchSchema = z.object({
   /** Shows the background picker; a value picks that background. */
@@ -25,16 +26,24 @@ const rootRoute = createRootRoute({
   notFoundComponent: lazyRouteComponent(() => import('./pages/NotFoundPage')),
 });
 
+const querySchema = z.object({ q: z.string().optional().catch(undefined) });
+const scheduleSearchSchema = querySchema.extend({
+  /** Enabled filter ids, comma-separated. */
+  f: z.string().optional().catch(undefined),
+});
+
 // The schedule is the landing page and ships in the main bundle; the others load on demand.
 const scheduleRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
+  validateSearch: scheduleSearchSchema,
   component: SchedulePage,
 });
 
 const historyRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/history',
+  validateSearch: querySchema,
   component: lazyRouteComponent(() => import('./pages/HistoryPage')),
 });
 
@@ -56,6 +65,8 @@ const routeTree = rootRoute.addChildren([scheduleRoute, historyRoute, listRoute]
 
 export const router = createRouter({
   routeTree,
+  parseSearch,
+  stringifySearch,
   basepath: import.meta.env.BASE_URL,
   scrollRestoration: true,
   defaultPreload: 'intent',

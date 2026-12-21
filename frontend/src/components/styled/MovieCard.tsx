@@ -44,6 +44,16 @@ export const MovieCard = styled.div<MovieCardProps>`
     background: rgba(20, 20, 20, 0.015);
   }
 
+  @media (max-width: 480px) {
+    /* Other dates, then list badges, after the meta line and times. */
+    > ul {
+      order: 3;
+    }
+    > span {
+      order: 4;
+    }
+  }
+
   @media (max-width: 768px) {
     gap: 0 0.65rem;
     padding: 0.8rem 0.05rem 0.8rem 0.6rem;
@@ -65,23 +75,46 @@ export const MovieTitleText = styled('h2', {
   line-height: 1.35;
   color: ${props => (props.isOldMovie ? 'var(--classic-ink)' : 'var(--ink)')};
   margin: 0;
-  width: 100%;
   font-weight: ${props => (props.isOldMovie ? 700 : 600)};
   letter-spacing: -0.01em;
   min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
-  text-align: start;
-  unicode-bidi: isolate;
-  overflow-wrap: break-word;
-  word-break: break-word;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+
+  a {
+    display: block;
+    color: inherit;
+    font-weight: inherit;
+    text-decoration: none;
+  }
+  a:hover {
+    color: inherit;
+  }
+  a:hover > span:first-of-type {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+  }
+  a:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: -2px;
+  }
 
   @media (max-width: 768px) {
     font-size: 1.05rem;
   }
+
+  @media (max-width: 480px) {
+    flex: 1 1 0;
+  }
+`
+
+/** Up to two lines. dir="auto" puts the ellipsis at the end of Hebrew text too. */
+export const TitleMain = styled.span`
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-align: left;
 `
 
 export const OriginalTitle = styled('span', {
@@ -89,14 +122,45 @@ export const OriginalTitle = styled('span', {
 })<{ isOldMovie?: boolean }>`
   display: block;
   font-size: 0.8rem;
-  color: ${props => (props.isOldMovie === true ? '#6e5a14' : 'var(--muted)')};
+  color: ${props => (props.isOldMovie === true ? 'var(--classic-ink)' : 'var(--muted)')};
   margin-top: 0.15rem;
   font-weight: 400;
-  text-align: start;
-  unicode-bidi: isolate;
+  text-align: left;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+`
+
+/** One line; a long director gives way before the runtime and subtitles do. */
+export const MetaLine = styled.p`
+  display: flex;
+  margin-top: 0.1rem;
+  font-size: 0.74rem;
+  line-height: 1.4;
+  color: var(--muted);
+  white-space: pre;
+
+  span.director,
+  span.facts {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  span.director {
+    flex: 0 100 auto;
+    min-width: 2.5rem;
+    text-align: left;
+  }
+  span.facts {
+    flex: 0 1 auto;
+  }
+
+  /* On phones it gets the full width, under the row. */
+  @media (max-width: 480px) {
+    flex: 1 0 100%;
+    min-width: 0;
+    order: 1;
+  }
 `
 
 export const MovieYear = styled('span', {
@@ -119,16 +183,12 @@ export const MovieYear = styled('span', {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
   opacity: ${props => (props.isUnknown === true ? 0.65 : 1)};
-`
 
-export const MovieDuration = styled.span`
-  flex-shrink: 0;
-  font-size: 0.75rem;
-  color: var(--muted);
-  font-weight: 500;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
+  @media (max-width: 480px) {
+    flex-basis: 2.4rem;
+    width: 2.4rem;
+    margin-left: 0;
+  }
 `
 
 export const MovieTitleContainer = styled.div`
@@ -138,9 +198,14 @@ export const MovieTitleContainer = styled.div`
   min-width: 0;
   overflow: hidden;
   text-align: start;
+
+  /* Lets the meta line wrap below the title and the screenings. */
+  @media (max-width: 480px) {
+    display: contents;
+  }
 `
 
-export const MovieMetadata = styled.div`
+export const MovieMetadata = styled.div<{ $many: boolean }>`
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -148,38 +213,49 @@ export const MovieMetadata = styled.div`
   flex: 0 0 auto;
   direction: ltr;
   unicode-bidi: isolate;
+
+  @media (max-width: 480px) {
+    gap: 0.4rem;
+  }
+
+  /* Many times get their own row on phones instead of squeezing the title. */
+  @media (max-width: 480px) {
+    ${props => (props.$many ? 'display: contents;' : '')}
+  }
 `
 
-export const MetaSpacer = styled.span`
-  display: block;
-  width: 1.4rem;
-  height: 1.4rem;
-  flex-shrink: 0;
-`
-
-export const LinkButton = styled.button`
+/** A quiet outlined star, filled once saved. */
+export const SaveButton = styled.button`
+  appearance: none;
   background: transparent;
   border: none;
-  border-radius: 0;
   width: 1.4rem;
   height: 1.4rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
-  transition: opacity 0.15s ease;
   padding: 0;
   flex-shrink: 0;
-  opacity: 0.4;
+  color: var(--ink);
+  opacity: 0.35;
+  transition: opacity 0.15s ease;
 
-  &:hover {
+  &[aria-pressed='true'] {
+    opacity: 0.85;
+  }
+  &:hover,
+  &:focus-visible {
     opacity: 1;
-    background: transparent;
   }
 
   svg {
-    width: 0.72rem;
-    height: 0.72rem;
-    color: var(--ink);
+    width: 0.85rem;
+    height: 0.85rem;
+  }
+
+  @media (pointer: coarse) {
+    width: 2rem;
+    height: 2.25rem;
+    margin: 0 -0.3rem;
   }
 `

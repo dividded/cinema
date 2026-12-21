@@ -20,3 +20,14 @@ export function formatShortDate(dateTime: string): string {
   const weekday = WEEKDAYS[dayOfWeek(date)] ?? '';
   return `${weekday} ${Number(day)} ${monthName(month).slice(0, 3)} ${year}${time === '' ? '' : ` · ${time}`}`;
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const STALE_AFTER_MS = 36 * 60 * 60 * 1000;
+
+/** "Updated 3 days ago" once the data is more than 36 hours old, otherwise null. */
+export function staleLabel(updatedAt: string | null, now: number): string | null {
+  const age = now - Date.parse(updatedAt ?? '');
+  if (!(age > STALE_AFTER_MS)) return null;
+  const days = Math.floor(age / DAY_MS);
+  return `Updated ${days} ${days === 1 ? 'day' : 'days'} ago`;
+}

@@ -1,138 +1,224 @@
-import { memo } from 'react';
-import { Movie } from '../types/movie';
+import { memo, useId, useState } from 'react';
+import { FaRegStar, FaStar } from 'react-icons/fa';
+import { Movie, Screening } from '../types/movie';
 import {
   MovieCard as StyledMovieCard,
   MovieTitleContainer,
   MovieTitleText,
+  TitleMain,
   OriginalTitle,
+  MetaLine,
   MovieYear,
-  MovieDuration,
   MovieMetadata,
-  LinkButton,
-  MetaSpacer,
+  SaveButton,
 } from './styled/MovieCard';
 import {
+  ScreeningsColumn,
   ScreeningsList,
   ScreeningItem,
   DateTime,
+  TicketLink,
   Venue,
-  MultiDateIndicator,
+  DatesToggle,
+  OtherDates,
 } from './styled/Screening';
-import { FaExternalLinkAlt } from 'react-icons/fa';
 import { ListHit } from '../lists/match';
 import { ListBadges } from './ListBadges';
-import { filmKey } from '../utils/movies';
-import { timeOf } from '../utils/dateTime';
+import { useIsSaved } from '../hooks/useSaved';
+import { toggleSaved } from '../utils/saved';
+import { filmKey, filmName, groupScreeningsByDate } from '../utils/movies';
+import { dateOf, dayOfWeek, formatDayMonth, timeOf } from '../utils/dateTime';
+import { movieFacts } from '../utils/meta';
+
+const HOME_VENUE = 'Cinematheque TLV';
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 interface MovieCardProps {
-  movieKey: string;
+  cardKey: string;
+  date: string;
   movie: Movie;
   isWeekend: boolean;
   isMorningOnly: boolean;
-  movieDatesCount: ReadonlyMap<string, number>;
+  /** Every upcoming screening of this film (absent on history pages). */
+  filmScreenings?: readonly Screening[];
+  linkTickets: boolean;
   listHits?: readonly ListHit[];
 }
 
-function MovieTitle({
-  movie,
-  isOldMovie,
-}: {
-  movie: Movie;
-  isOldMovie: boolean;
-}) {
+function MovieTitle({ movie, isOldMovie }: { movie: Movie; isOldMovie: boolean }) {
+  const name = filmName(movie);
+  const content = (
+    <>
+      <TitleMain dir="auto">{name}</TitleMain>
+      {name !== movie.title && (
+        <OriginalTitle isOldMovie={isOldMovie} dir="auto">
+          {movie.title}
+        </OriginalTitle>
+      )}
+    </>
+  );
   return (
     <MovieTitleText isOldMovie={isOldMovie}>
-      {movie.altName !== undefined && movie.altName !== '' && movie.title !== movie.altName ? (
-        <>
-          {movie.altName}
-          <OriginalTitle isOldMovie={isOldMovie}>{movie.title}</OriginalTitle>
-        </>
+      {movie.siteUrl !== undefined && movie.siteUrl !== '' ? (
+        <a href={movie.siteUrl} target="_blank" rel="noopener">
+          {content}
+        </a>
       ) : (
-        movie.title
+        content
       )}
     </MovieTitleText>
   );
 }
 
-function Screenings({
-  movie,
-  datesCount,
-  idPrefix,
-}: {
-  movie: Movie;
-  datesCount: number;
-  idPrefix: string;
-}) {
+/** "director · 121 min · Hindi, Italian · English subs" on one line. */
+function Facts({ movie }: { movie: Movie }) {
+  const facts = movieFacts(movie);
+  const director = movie.director?.trim() ?? '';
+  if (director === '' && facts.length === 0) return null;
   return (
-    <ScreeningsList>
-      {datesCount > 1 && (
-        <MultiDateIndicator>{datesCount} dates</MultiDateIndicator>
+    <MetaLine>
+      {director !== '' && (
+        <span className="director" dir="auto">
+          {director}
+        </span>
       )}
-      {movie.screenings.slice(0, 2).map((screening, index) => (
-        <ScreeningItem key={`${idPrefix}-${index}`}>
-          <DateTime>{timeOf(screening.dateTime)}</DateTime>
-          <Venue>{screening.venue === 'Cinematheque TLV' ? 'TLV' : screening.venue}</Venue>
-          {screening.language !== undefined && screening.language !== '' && <Venue>· {screening.language}</Venue>}
-          {screening.subtitles !== undefined && screening.subtitles !== '' && <Venue>· {screening.subtitles}</Venue>}
-        </ScreeningItem>
-      ))}
-    </ScreeningsList>
+      {facts.length > 0 && (
+        <span className="facts">
+          {facts.map((fact, i) => (
+            <span key={fact}>
+              {(i > 0 || director !== '') && ' · '}
+              <bdi>{fact}</bdi>
+            </span>
+          ))}
+        </span>
+      )}
+    </MetaLine>
   );
 }
 
-function YearCell({ year, isOldMovie }: { year?: number; isOldMovie: boolean }) {
-  if (year == null) {
-    return (
-      <MovieYear isOldMovie={false} isUnknown title="Year unknown">
-        —
-      </MovieYear>
-    );
-  }
+function Time({ screening, film, linkTickets }: { screening: Screening; film: string; linkTickets: boolean }) {
+  const time = timeOf(screening.dateTime);
+  const { ticketUrl } = screening;
+  if (!linkTickets || ticketUrl === undefined || ticketUrl === '') return <DateTime>{time}</DateTime>;
+  return (
+    <TicketLink href={ticketUrl} target="_blank" rel="noopener" aria-label={`Book ${time}, ${film}`}>
+      {time}
+    </TicketLink>
+  );
+}
 
-  return <MovieYear isOldMovie={isOldMovie}>{year}</MovieYear>;
+function VenueName({ venue }: { venue: string }) {
+  if (venue === HOME_VENUE || venue === '') return null;
+  return (
+    <Venue title={venue}>
+      <bdi>{venue}</bdi>
+    </Venue>
+  );
+}
+
+function SaveStar({ movie }: { movie: Movie }) {
+  const key = filmKey(movie);
+  const saved = useIsSaved(key);
+  return (
+    <SaveButton
+      type="button"
+      aria-pressed={saved}
+      aria-label={`Save ${filmName(movie)}`}
+      onClick={() => {
+        toggleSaved(key);
+      }}
+    >
+      {saved ? <FaStar aria-hidden="true" /> : <FaRegStar aria-hidden="true" />}
+    </SaveButton>
+  );
 }
 
 export const MovieCard = memo(function MovieCard({
-  movieKey,
+  cardKey,
+  date,
   movie,
   isWeekend,
   isMorningOnly,
-  movieDatesCount,
+  filmScreenings,
+  linkTickets,
   listHits,
 }: MovieCardProps) {
+  const [open, setOpen] = useState(false);
+  const datesId = useId();
   const isOldMovie = movie.year !== undefined && movie.year < 2020;
-  const datesCount = movieDatesCount.get(filmKey(movie)) ?? 1;
-  const { siteUrl } = movie;
+  const name = filmName(movie);
+  const dates = groupScreeningsByDate(filmScreenings ?? []);
+  const otherDates = dates.filter(([other]) => other !== date);
+  // Times go side by side once a column would get tall (venue names need a line each).
+  const many = movie.screenings.length > 2;
+  const compact = many && movie.screenings.every((s) => s.venue === HOME_VENUE);
 
   return (
     <StyledMovieCard
-      data-movie-key={movieKey}
+      data-movie-key={cardKey}
       isWeekend={isWeekend}
       isMorningOnly={isMorningOnly}
       isOldMovie={isOldMovie}
     >
       <MovieTitleContainer>
         <MovieTitle movie={movie} isOldMovie={isOldMovie} />
+        <Facts movie={movie} />
       </MovieTitleContainer>
 
-      <MovieMetadata>
-        <Screenings movie={movie} datesCount={datesCount} idPrefix={movie.title} />
-        {movie.durationMinutes !== undefined && movie.durationMinutes > 0 && (
-          <MovieDuration>{movie.durationMinutes}min</MovieDuration>
-        )}
-        <YearCell year={movie.year} isOldMovie={isOldMovie} />
-        {siteUrl !== undefined && siteUrl !== '' ? (
-          <LinkButton
-            onClick={() => {
-              window.open(siteUrl, '_blank');
-            }}
-          >
-            <FaExternalLinkAlt />
-          </LinkButton>
+      <MovieMetadata $many={many}>
+        <ScreeningsColumn $many={many}>
+          {otherDates.length > 0 && (
+            <DatesToggle
+              type="button"
+              aria-expanded={open}
+              aria-controls={open ? datesId : undefined}
+              onClick={() => {
+                setOpen((value) => !value);
+              }}
+            >
+              {dates.length} dates
+            </DatesToggle>
+          )}
+          <ScreeningsList $compact={compact}>
+            {movie.screenings.map((screening, index) => (
+              <ScreeningItem key={`${screening.dateTime}-${index}`}>
+                <Time screening={screening} film={name} linkTickets={linkTickets} />
+                <VenueName venue={screening.venue} />
+              </ScreeningItem>
+            ))}
+          </ScreeningsList>
+        </ScreeningsColumn>
+        {movie.year === undefined ? (
+          <MovieYear isOldMovie={false} isUnknown title="Year unknown">
+            —
+          </MovieYear>
         ) : (
-          <MetaSpacer aria-hidden="true" />
+          <MovieYear isOldMovie={isOldMovie}>{movie.year}</MovieYear>
         )}
+        <SaveStar movie={movie} />
       </MovieMetadata>
+
+      {open && otherDates.length > 0 && (
+        <OtherDates id={datesId}>
+          {otherDates.map(([other, screenings]) => (
+            <li key={other}>
+              <span>
+                {WEEKDAYS[dayOfWeek(other)]} {formatDayMonth(other, other.slice(0, 4) !== date.slice(0, 4))}
+              </span>
+              {screenings.map((screening, index) => (
+                <span key={`${screening.dateTime}-${index}`}>
+                  <Time
+                    screening={screening}
+                    film={`${name}, ${formatDayMonth(dateOf(screening.dateTime))}`}
+                    linkTickets={linkTickets}
+                  />
+                  <VenueName venue={screening.venue} />
+                </span>
+              ))}
+            </li>
+          ))}
+        </OtherDates>
+      )}
       {listHits && <ListBadges hits={listHits} />}
     </StyledMovieCard>
   );

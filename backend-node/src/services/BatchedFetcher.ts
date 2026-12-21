@@ -2,6 +2,7 @@ import { JSDOM } from 'jsdom';
 import { MovieParser } from './MovieParser';
 import { Movie } from '../models/Movie';
 import { createLogger } from '../utils/Logger';
+import { MoviesByTitle, addMovie, listMovies } from '../utils/mergeMovie';
 
 const logger = createLogger('BatchedFetcher');
 
@@ -169,30 +170,11 @@ export class BatchedFetcher {
   }
 
   /**
-   * Merges movies with the same title, combining their screenings
+   * Merges movies with the same title (and compatible year), combining their screenings
    */
   private _mergeMovies(movies: Movie[]): Movie[] {
-    const movieMap = new Map<string, Movie>();
-
-    movies.forEach(movie => {
-      const existing = movieMap.get(movie.title);
-      
-      if (existing) {
-        // Merge screenings, avoiding duplicates
-        movie.screenings.forEach(screening => {
-          const isDuplicate = existing.screenings.some(
-            s => s.dateTime === screening.dateTime && s.venue === screening.venue
-          );
-          if (!isDuplicate) {
-            existing.screenings.push(screening);
-          }
-        });
-      } else {
-        movieMap.set(movie.title, movie);
-      }
-    });
-
-    return Array.from(movieMap.values());
+    const byTitle: MoviesByTitle = new Map();
+    for (const movie of movies) addMovie(byTitle, movie);
+    return listMovies(byTitle);
   }
 }
-

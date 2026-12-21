@@ -7,7 +7,8 @@ export const SearchContainer = styled.div`
   max-width: 9.5rem;
 
   @media (max-width: 768px) {
-    flex: 0 0 auto;
+    flex: 1 1 4.5rem;
+    min-width: 4.5rem;
     max-width: 9rem;
   }
 `
@@ -16,7 +17,7 @@ export const SearchInput = styled.input`
   width: 100%;
   padding: 0.2rem 0 0.25rem;
   border: none;
-  border-bottom: 1px solid rgba(26, 25, 22, 0.22);
+  border-bottom: 1px solid rgba(26, 25, 22, 0.45);
   border-radius: 0;
   background: transparent;
   color: var(--ink);
@@ -28,12 +29,12 @@ export const SearchInput = styled.input`
 
   &:focus {
     outline: none;
-    border-bottom-color: rgba(26, 25, 22, 0.45);
+    border-bottom-color: rgba(26, 25, 22, 0.8);
   }
 
   &::placeholder {
-    color: var(--muted);
-    opacity: 0.85;
+    color: var(--ink-soft);
+    opacity: 1;
     font-weight: 400;
     letter-spacing: 0.03em;
   }
@@ -62,10 +63,8 @@ export const FilterToggle = styled.button<{ $active?: boolean }>`
   background: ${props => (props.$active === true ? 'var(--ink)' : 'transparent')};
   box-shadow: inset 0 -1px 0 ${props => (props.$active === true ? 'var(--ink)' : 'rgba(26, 25, 22, 0.35)')};
   transition: color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
-  opacity: ${props => (props.$active === true ? 1 : 0.78)};
-
+  
   &:hover {
-    opacity: 1;
     box-shadow: inset 0 -1px 0 var(--ink);
   }
 

@@ -11,8 +11,8 @@
   --bg: #e6e3dc;
   --bg-elevated: #f3f1eb;
   --ink: #1a1916;
-  --ink-soft: #3f3c36;
-  --muted: #736f66;
+  --ink-soft: #35322d;
+  --muted: #4c4942;
   --line: rgba(26, 25, 22, 0.12);
   --line-strong: rgba(26, 25, 22, 0.2);
   --accent: #1a1916;
@@ -22,9 +22,9 @@
   --morning: #a85a4e;
   --morning-bg: transparent;
   --morning-line: rgba(168, 90, 78, 0.35);
-  /* Light-mode classic: clear amber-gold title; year can stay brighter */
-  --classic: #c9a227;
-  --classic-ink: #a88400;
+  /* Light-mode classic: deep gold that stays readable over the stills */
+  --classic: #5e4900;
+  --classic-ink: #584400;
   --classic-bg: transparent;
   --classic-line: #d4af37;
   --classic-chip: transparent;
