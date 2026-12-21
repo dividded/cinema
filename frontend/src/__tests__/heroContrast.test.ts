@@ -187,6 +187,6 @@ describe('text over the backgrounds', () => {
         }
       }
     }
-    expect(problems, `${name} is too dark behind text; optimize it again with more brightening, or reframe it in backgrounds.ts`).toEqual([]);
+    expect(problems, `${name} is too dark behind text; reframe it in backgrounds.ts, or pick a lighter still`).toEqual([]);
   });
 });

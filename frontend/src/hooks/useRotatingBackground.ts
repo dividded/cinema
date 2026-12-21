@@ -4,6 +4,7 @@ import { BACKGROUNDS, backgroundImageUrls, Background, BackgroundName, findBackg
 export interface ResolvedBackground extends Background {
   name: BackgroundName
   avif: string
+  phoneAvif: string
   webp: string
 }
 

@@ -37,3 +37,6 @@ export const IMAGE_FADE = { side: 0.14, bottomFrom: 0.62 } as const
 
 /** Below this width the phone framing (mobilePosition, mobileScale) applies. */
 export const MOBILE_MAX = 768
+
+/** Screens that get the lighter -phone file; the preload in index.html uses it too. */
+export const PHONE_MEDIA = `(max-width: ${MOBILE_MAX}px)`

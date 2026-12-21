@@ -1,6 +1,6 @@
 import styled from '@emotion/styled'
 import { useState } from 'react'
-import { HAZE, HERO, IMAGE_FADE, MOBILE_MAX, SATURATION, Stop, VEIL, VEIL_COLUMN } from '../heroLayers'
+import { HAZE, HERO, IMAGE_FADE, MOBILE_MAX, PHONE_MEDIA, SATURATION, Stop, VEIL, VEIL_COLUMN } from '../heroLayers'
 import { ResolvedBackground } from '../hooks/useRotatingBackground'
 
 const Hero = styled.div`
@@ -63,8 +63,7 @@ const Image = styled.img<{ $position: string; $mobilePosition: string; $scale: n
  *   2. Haze is light at the top, where there is no text, and ends in plain paper.
  *   3. Veil adds the rest only behind the text column; beside it the still stays vivid.
  * The strengths (heroLayers.ts) are the least that keep small text readable over the darkest
- * stills, which heroContrast.test.ts checks. Dark stills are brightened when they
- * are optimized (scripts/optimize-background.mjs), so their subject shows through.
+ * stills, which heroContrast.test.ts checks.
  */
 const Tint = styled.div`
   position: absolute;
@@ -112,6 +111,7 @@ function HeroImage({ background }: { background: ResolvedBackground }) {
   return (
     <Hero aria-hidden="true">
       <picture>
+        <source srcSet={background.phoneAvif} type="image/avif" media={PHONE_MEDIA} />
         <source srcSet={background.avif} type="image/avif" />
         <Image
           ref={(img) => {

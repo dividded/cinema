@@ -6,9 +6,9 @@ import { BACKGROUND_NAMES, BACKGROUNDS, findBackground } from '../backgrounds';
 const dir = path.join(import.meta.dirname, '..', '..', 'public', 'backgrounds');
 
 describe('background catalog', () => {
-  it('has an AVIF and a WebP for every background, and no stray images', () => {
+  it('has both AVIF sizes and a WebP for every background, and no stray images', () => {
     const files = fs.readdirSync(dir).filter((file) => /\.(avif|webp)$/.test(file));
-    const expected = BACKGROUND_NAMES.flatMap((name) => [`${name}.avif`, `${name}.webp`]);
+    const expected = BACKGROUND_NAMES.flatMap((name) => [`${name}.avif`, `${name}-phone.avif`, `${name}.webp`]);
     expect(files.sort()).toEqual(expected.sort());
   });
 

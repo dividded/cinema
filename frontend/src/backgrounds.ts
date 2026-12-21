@@ -26,7 +26,7 @@ export interface Background {
   look: BackgroundLook
 }
 
-/** File names in public/backgrounds (each has an .avif and a .webp). */
+/** File names in public/backgrounds (each has an .avif, a -phone.avif and a .webp). */
 export const BACKGROUND_NAMES = [
   '8-1-2',
   'all-that-jazz',
@@ -102,7 +102,7 @@ export function seededUnit(seed: number): number {
 }
 
 /** Each background ships as AVIF with a WebP fallback. */
-export function backgroundImageUrls(baseUrl: string, name: BackgroundName): { avif: string; webp: string } {
+export function backgroundImageUrls(baseUrl: string, name: BackgroundName): { avif: string; phoneAvif: string; webp: string } {
   const root = `${baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`}backgrounds/${encodeURIComponent(name)}`
-  return { avif: `${root}.avif`, webp: `${root}.webp` }
+  return { avif: `${root}.avif`, phoneAvif: `${root}-phone.avif`, webp: `${root}.webp` }
 }
