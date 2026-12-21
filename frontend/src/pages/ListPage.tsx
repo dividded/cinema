@@ -6,7 +6,7 @@ import { MainNav } from '../components/PageShell';
 import { FilterToggle, SearchContainer, SearchInput } from '../components/styled/Controls';
 import { LoadingMessage } from '../components/LoadingMessage';
 import { NoMatches } from '../components/NoMatches';
-import { Header, TitleBlock } from '../components/styled/Layout';
+import { Header, HeaderControls, TitleBlock } from '../components/styled/Layout';
 import { fetchScreened, useLoaded } from '../hooks/useHistoryData';
 import { ScreenedMovie } from '../types/movie';
 import { cutoffTie, filmAnchor, imdbUrl, listById, LISTS, ListFilm, ListInfo } from '../lists/catalog';
@@ -92,17 +92,8 @@ const OtherLists = styled.div`
   }
 `;
 
-const Toolbar = styled.div`
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0.85rem 1.25rem;
-  padding: 0.25rem 0 0.9rem;
-  margin-bottom: 0.25rem;
-  border-bottom: 1px solid var(--line);
-`;
-
 const Rows = styled.ol`
+  border-top: 1px solid var(--line);
   list-style: none;
 `;
 
@@ -499,6 +490,21 @@ function ListPage({ list }: { list: ListInfo }) {
           <BrandTitle />
           <MainNav />
         </TitleBlock>
+        <HeaderControls>
+          <FilterToggle type="button" $active={onlyScreened} aria-pressed={onlyScreened} onClick={() => { setOnlyScreened((v) => !v); }}>
+            Screening
+          </FilterToggle>
+          <SearchContainer>
+            <SearchInput
+              type="search"
+              placeholder="Search"
+              value={query}
+              onChange={(e) => { setQuery(e.target.value); }}
+              autoComplete="off"
+              spellCheck={false}
+            />
+          </SearchContainer>
+        </HeaderControls>
       </Header>
       <Page>
         <Intro>
@@ -517,22 +523,6 @@ function ListPage({ list }: { list: ListInfo }) {
             ))}
           </OtherLists>
         </Intro>
-
-        <Toolbar>
-          <SearchContainer style={{ maxWidth: '16rem', flex: '1 1 10rem' }}>
-            <SearchInput
-              type="search"
-              placeholder="Search"
-              value={query}
-              onChange={(e) => { setQuery(e.target.value); }}
-              autoComplete="off"
-              spellCheck={false}
-            />
-          </SearchContainer>
-          <FilterToggle type="button" $active={onlyScreened} aria-pressed={onlyScreened} onClick={() => { setOnlyScreened((v) => !v); }}>
-            Screening
-          </FilterToggle>
-        </Toolbar>
 
         {loadError ? (
           <Note>Couldn’t load this list.</Note>

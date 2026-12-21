@@ -344,7 +344,7 @@ export default function HistoryPage() {
           <MainNav />
         </TitleBlock>
         <HeaderControls>
-          <SearchContainer style={{ maxWidth: '14rem' }}>
+          <SearchContainer>
             <SearchInput
               type="search"
               placeholder="Search"

@@ -17,8 +17,6 @@ export interface BackgroundLook {
    * bottom edge), so a wider part of the still fits across the screen.
    */
   mobileScale?: number
-  /** Brightens a dark still (1 = as is), so its subject stands out from the lifted shadows. */
-  exposure?: number
 }
 
 export interface Background {
@@ -48,34 +46,34 @@ export const BACKGROUND_NAMES = [
 export type BackgroundName = (typeof BACKGROUND_NAMES)[number]
 
 export const BACKGROUNDS: Record<BackgroundName, Background> = {
-  '8-1-2': { film: '8½', director: 'Federico Fellini', year: 1963, look: { position: 'center 25%', mobilePosition: '45% top', mobileScale: 0.8, exposure: 1.35 } },
-  'all-that-jazz': { film: 'All That Jazz', director: 'Bob Fosse', year: 1979, look: { mobilePosition: '86% top', mobileScale: 0.9, exposure: 1.25 } },
+  '8-1-2': { film: '8½', director: 'Federico Fellini', year: 1963, look: { position: 'center 25%', mobilePosition: '45% top', mobileScale: 0.8 } },
+  'all-that-jazz': { film: 'All That Jazz', director: 'Bob Fosse', year: 1979, look: { mobilePosition: '86% top', mobileScale: 0.9 } },
   // Zoomed out on phones so both faces show.
   'blue-velvet': {
     film: 'Blue Velvet',
     director: 'David Lynch',
     year: 1986,
-    look: { mobilePosition: '30% top', mobileScale: 0.62, exposure: 1.7 },
+    look: { mobilePosition: '30% top', mobileScale: 0.62 },
   },
   // Her face is at the still's left edge.
   cria: { film: 'Cría Cuervos', director: 'Carlos Saura', year: 1976, look: { mobilePosition: 'left top', mobileScale: 0.88 } },
-  'days-of-heaven': { film: 'Days of Heaven', director: 'Terrence Malick', year: 1978, look: { mobilePosition: '20% top', exposure: 1.2 } },
+  'days-of-heaven': { film: 'Days of Heaven', director: 'Terrence Malick', year: 1978, look: { mobilePosition: '20% top' } },
   // Zoomed out on phones: more of the newspaper, and her face sits higher.
   'elevator-to-the-gallows': {
     film: 'Elevator to the Gallows',
     director: 'Louis Malle',
     year: 1958,
-    look: { mobilePosition: '74% top', mobileScale: 0.72, exposure: 1.1 },
+    look: { mobilePosition: '74% top', mobileScale: 0.72 },
   },
   // Zoomed out on phones so the whole mask shows.
   'eyes-wide-shut': {
     film: 'Eyes Wide Shut',
     director: 'Stanley Kubrick',
     year: 1999,
-    look: { position: 'center 15%', mobilePosition: '25% top', mobileScale: 0.62, exposure: 1.7 },
+    look: { position: 'center 15%', mobilePosition: '25% top', mobileScale: 0.62 },
   },
-  'la-notte': { film: 'La Notte', director: 'Michelangelo Antonioni', year: 1961, look: { mobilePosition: '62% top', exposure: 2 } },
-  'mulholland-drive': { film: 'Mulholland Drive', director: 'David Lynch', year: 2001, look: { position: 'center 15%', mobilePosition: '25% top', mobileScale: 0.85, exposure: 1.7 } },
+  'la-notte': { film: 'La Notte', director: 'Michelangelo Antonioni', year: 1961, look: { mobilePosition: '62% top' } },
+  'mulholland-drive': { film: 'Mulholland Drive', director: 'David Lynch', year: 2001, look: { position: 'center 15%', mobilePosition: '25% top', mobileScale: 0.85 } },
   // Zoomed out so the camera in her hands shows; the pale sky melts into the paper.
   persona: { film: 'Persona', director: 'Ingmar Bergman', year: 1966, look: { scale: 0.8, mobileScale: 0.8 } },
   // Zoomed out on phones: the corner of the building, the man and the sphere.
@@ -85,8 +83,8 @@ export const BACKGROUNDS: Record<BackgroundName, Background> = {
     year: 1967,
     look: { mobilePosition: '30% top', mobileScale: 0.7 },
   },
-  stalker: { film: 'Stalker', director: 'Andrei Tarkovsky', year: 1979, look: { mobilePosition: '42% top', mobileScale: 0.85, exposure: 1.1 } },
-  whiplash: { film: 'Whiplash', director: 'Damien Chazelle', year: 2014, look: { position: 'center 35%', exposure: 1.9 } },
+  stalker: { film: 'Stalker', director: 'Andrei Tarkovsky', year: 1979, look: { mobilePosition: '42% top', mobileScale: 0.85 } },
+  whiplash: { film: 'Whiplash', director: 'Damien Chazelle', year: 2014, look: { position: 'center 35%' } },
 }
 
 /** The background with this name, if there is one. */

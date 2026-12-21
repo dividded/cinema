@@ -1,15 +1,17 @@
 import styled from '@emotion/styled'
 
+/**
+ * The same size and place on every page, so it stays put when switching tabs: last on wide
+ * screens (the controls are right-aligned), first on phones (they are left-aligned).
+ */
 export const SearchContainer = styled.div`
   position: relative;
-  flex: 1 1 auto;
-  min-width: 5.5rem;
-  max-width: 9.5rem;
+  flex: 0 0 auto;
+  width: 9.5rem;
 
   @media (max-width: 768px) {
-    flex: 1 1 4.5rem;
-    min-width: 4.5rem;
-    max-width: 9rem;
+    order: -1;
+    width: clamp(5.5rem, 100vw - 17rem, 9rem);
   }
 `
 

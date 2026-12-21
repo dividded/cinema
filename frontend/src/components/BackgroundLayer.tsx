@@ -36,12 +36,12 @@ function zoomStyles(scale: number, sides: boolean): string {
   `
 }
 
-const Image = styled.img<{ $position: string; $mobilePosition: string; $scale: number; $mobileScale: number; $exposure: number }>`
+const Image = styled.img<{ $position: string; $mobilePosition: string; $scale: number; $mobileScale: number }>`
   display: block;
   ${(p) => zoomStyles(p.$scale, true)}
   object-fit: cover;
   object-position: ${(p) => p.$position};
-  filter: ${(p) => (p.$exposure === 1 ? '' : `brightness(${p.$exposure}) `)}saturate(${SATURATION});
+  filter: saturate(${SATURATION});
 
   @media (max-width: ${MOBILE_MAX}px) {
     ${(p) => zoomStyles(p.$mobileScale, false)}
@@ -63,8 +63,8 @@ const Image = styled.img<{ $position: string; $mobilePosition: string; $scale: n
  *   2. Haze is light at the top, where there is no text, and ends in plain paper.
  *   3. Veil adds the rest only behind the text column; beside it the still stays vivid.
  * The strengths (heroLayers.ts) are the least that keep small text readable over the darkest
- * stills, which heroContrast.test.ts checks. A dark still also gets an `exposure` boost
- * (backgrounds.ts) so its subject shows through.
+ * stills, which heroContrast.test.ts checks. Dark stills are brightened when they
+ * are optimized (scripts/optimize-background.mjs), so their subject shows through.
  */
 const Tint = styled.div`
   position: absolute;
@@ -130,7 +130,6 @@ function HeroImage({ background }: { background: ResolvedBackground }) {
           $mobilePosition={look.mobilePosition ?? position}
           $scale={look.scale ?? 1}
           $mobileScale={look.mobileScale ?? 1}
-          $exposure={look.exposure ?? 1}
         />
       </picture>
       <Tint />

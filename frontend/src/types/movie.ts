@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import { cleanAltName } from '../utils/format';
+
+const AltNameSchema = z.string().transform(cleanAltName).optional();
 
 export const ScreeningSchema = z.object({
   dateTime: z.string(),
@@ -10,7 +13,7 @@ export type Screening = z.infer<typeof ScreeningSchema>;
 export const MovieSchema = z.object({
   title: z.string(),
   originalTitle: z.string().optional(),
-  altName: z.string().optional(),
+  altName: AltNameSchema,
   year: z.number().optional(),
   durationMinutes: z.number().optional(),
   director: z.string().optional(),
@@ -48,7 +51,7 @@ export type HistoryMonthSummary = z.infer<typeof HistoryIndexSchema>['months'][n
 /** Every movie the cinematheque has screened (or will), with all its screening times. */
 export const ScreenedMovieSchema = z.object({
   title: z.string(),
-  altName: z.string().optional(),
+  altName: AltNameSchema,
   year: z.number().optional(),
   siteUrl: z.string().optional(),
   /** "YYYY-MM-DD HH:MM", oldest first. */

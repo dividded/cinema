@@ -31,3 +31,12 @@ export function staleLabel(updatedAt: string | null, now: number): string | null
   const days = Math.floor(age / DAY_MS);
   return `Updated ${days} ${days === 1 ? 'day' : 'days'} ago`;
 }
+
+/**
+ * An English title without the stray punctuation that older saved data has ("Lady Nazca    '",
+ * "DIGGER ("), or undefined when nothing readable is left ("97"). The scraper now does this too.
+ */
+export const cleanAltName = (name: string): string | undefined => {
+  const cleaned = name.replace(/\s+/g, ' ').replace(/(?:\s+['"’”.(]+)+\s*$/, '').trim();
+  return /\p{Script=Latin}/u.test(cleaned) ? cleaned : undefined;
+};

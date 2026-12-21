@@ -1,5 +1,5 @@
 // Is the text readable over every background? Composites each still exactly as the page does
-// (framing, exposure, tint, haze, veil) and measures contrast against the real text colours.
+// (framing, tint, haze, veil) and measures contrast against the real text colours.
 // No browser and no timing involved, so a still that doesn't fit fails here in a second.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -86,7 +86,6 @@ async function renderHero(name: BackgroundName, viewport: number, viewportHeight
 
   const columnWidth = Math.min(viewport, 820);
   const left = Math.round((viewport - columnWidth) / 2);
-  const exposure = look.exposure ?? 1;
   const rows: Float64Array[] = [];
 
   for (let y = 0; y < height; y += STEP) {
@@ -99,8 +98,7 @@ async function renderHero(name: BackgroundName, viewport: number, viewportHeight
       const inside = y < boxHeight && bx >= 0 && bx < boxWidth;
       const at = (y * boxWidth + bx) * 3;
 
-      // filter: brightness() saturate()
-      const lit = (channel: number) => (inside ? clamp((data[at + channel] ?? 0) * exposure, 255) : 255);
+      const lit = (channel: number) => (inside ? (data[at + channel] ?? 0) : 255);
       const [r, g, b] = [lit(0), lit(1), lit(2)];
       const grey = 0.213 * r + 0.715 * g + 0.072 * b;
 
@@ -189,6 +187,6 @@ describe('text over the backgrounds', () => {
         }
       }
     }
-    expect(problems, `${name} is too dark behind text; raise its exposure or reframe it in backgrounds.ts`).toEqual([]);
+    expect(problems, `${name} is too dark behind text; optimize it again with more brightening, or reframe it in backgrounds.ts`).toEqual([]);
   });
 });
